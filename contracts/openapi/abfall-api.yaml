@@ -1139,6 +1139,14 @@ components:
         email:
           type: string
           format: email
+    ContainerPrices:
+      type: object
+      additionalProperties: false
+      description: Unverbindliche Demo-Bruttopreise in Eurocent. Nur übergebene Werte werden geändert.
+      properties:
+        bag: { type: integer, minimum: 0, maximum: 1000000 }
+        compact: { type: integer, minimum: 0, maximum: 1000000 }
+        project: { type: integer, minimum: 0, maximum: 1000000 }
     TenantConfig:
       type: object
       additionalProperties: false
@@ -1184,6 +1192,8 @@ components:
             $ref: "#/components/schemas/SupportContact"
         contentVersion:
           type: string
+        containerPrices:
+          $ref: "#/components/schemas/ContainerPrices"
     MunicipalityCustomizationInput:
       type: object
       additionalProperties: false
@@ -1201,6 +1211,8 @@ components:
           type: string
           enum: [/regio-it-logo.png, /municipalities/lindenstadt.svg, /municipalities/kommune.svg]
           description: Freigegebenes lokales Logo; keine externen URLs oder Uploads.
+        containerPrices:
+          $ref: "#/components/schemas/ContainerPrices"
         enabledFeatures:
           type: object
           additionalProperties: false
@@ -1906,6 +1918,11 @@ components:
           type: string
         addressId:
           type: string
+        pickupAddress:
+          type: [string, "null"]
+          minLength: 4
+          maxLength: 240
+          description: Abweichender synthetischer Abholort innerhalb der Kommune; ohne Angabe gilt addressId.
         slotId:
           type: string
         items:

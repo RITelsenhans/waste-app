@@ -67,6 +67,7 @@ export type {
   CollectionEvent,
   CollectionInput,
   CollectionStatus,
+  ContainerPrices,
   ContentAuditEvent,
   ContentId,
   CreateBulkWasteOrderData,

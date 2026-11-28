@@ -132,3 +132,17 @@ Dependency-Upgrades erneut bewertet.
 ## Kommunenpflege (28. November 2026)
 
 Die Pflegeoberfläche nutzt nun ebenfalls das bereits vorhandene Workspace-Paket `@waste/api-client` für den gemeinsamen Funktions- und Logokatalog sowie die Kontrastberechnung. Es werden keine externen Bibliotheken hinzugefügt. Neue Demo-Logos sind eigene lokale SVG-Vektoren ohne Skripte, externe Referenzen oder Uploadfunktion.
+
+## Lokale Fotoerkennung (28. November 2026)
+
+| Komponente                   | Version / Revision                               | Bedarf                                                           | Lizenz               |
+| ---------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- | -------------------- |
+| @huggingface/transformers    | 4.3.2                                            | Tatsächliche Fotoauswertung im Browser-Worker ohne Bilderversand | Apache-2.0           |
+| Xenova/clip-vit-base-patch32 | 6b7c523703ae26e39be4b03774966f8571c7f523         | Quantisierte Bild-/Textzuordnung zu begrenzten Abfallkategorien  | MIT laut Modellkarte |
+| onnxruntime-web              | 1.31.0-dev.20260914-8d85527a0, transitiv gepinnt | WASM-Ausführung des Modells im Browser                           | MIT                  |
+
+Transformers.js bringt eine gepinnte Vorabversion von ONNX Runtime Web mit. Sie wurde mit dem Produktionsbuild und tatsächlicher WASM-Inferenz geprüft; Browser-/Gerätematrix und Upstream-Stabilisierung bleiben vor produktivem Rollout zu bewerten. Das Modell wird erst auf Anforderung heruntergeladen, nicht in das Repository eingecheckt. Details und Datenfluss stehen in ADR-0015.
+
+Die transitiven Installationsskripte von `onnxruntime-node` sind explizit deaktiviert: dieser Webauftrag benötigt keine native Node-Inferenz und keinen zusätzlichen Binärdownload. Auch das optionale `protobufjs`-Installationsskript (Versionshinweis) ist deaktiviert. Der WASM-Browserpfad wird davon nicht beeinträchtigt. Bestehende notwendige `sharp`-/`unrs-resolver`-Freigaben bleiben erhalten. Nach Installation weiterhin keine hohen oder kritischen npm-Advisories; die drei oben genannten mittleren Tooling-Befunde bleiben bestehen.
+
+Lizenzquellen: [Transformers.js Repository](https://github.com/huggingface/transformers.js), [Modellkarte](https://huggingface.co/Xenova/clip-vit-base-patch32), [ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE).

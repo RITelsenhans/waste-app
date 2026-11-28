@@ -86,14 +86,23 @@ test("veröffentlicht Funktionsänderungen nur für die gewählte Kommune", asyn
     await page.getByLabel("Kommune auswählen").selectOption("lindenstadt");
     await expect(page.getByLabel("Name der Kommune")).toHaveValue("Lindenstadt · Demo");
     await page.getByRole("checkbox", { name: "Problem melden", exact: true }).uncheck();
+    await page.locator('input[name="price-bag"]').fill("149.50");
     await page.getByRole("button", { name: "Kommunenprofil speichern" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Kommunenprofil gespeichert" }),
     ).toBeVisible();
     const lindenstadt = await request.get("http://localhost:18080/v1/tenants/lindenstadt/config");
-    expect((await lindenstadt.json()).enabledFeatures.defectCases).toBe(false);
+    const saved = await lindenstadt.json();
+    expect(saved.enabledFeatures.defectCases).toBe(false);
+    expect(saved.containerPrices.bag).toBe(14950);
+    await page.reload();
+    await page.getByRole("button", { name: "Kommune", exact: true }).click();
+    await page.getByLabel("Kommune auswählen").selectOption("lindenstadt");
+    await expect(page.locator('input[name="price-bag"]')).toHaveValue("149.5");
     const aachen = await request.get("http://localhost:18080/v1/tenants/demo/config");
-    expect((await aachen.json()).enabledFeatures.defectCases).toBe(true);
+    const unchanged = await aachen.json();
+    expect(unchanged.enabledFeatures.defectCases).toBe(true);
+    expect(unchanged.containerPrices.bag).toBe(12900);
     await page.goto("/lindenstadt");
     await expect(page.getByRole("link", { name: /Problem melden/ })).toHaveCount(0);
   } finally {

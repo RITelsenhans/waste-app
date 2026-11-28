@@ -29,6 +29,7 @@ data class MunicipalityCustomizationInput(
     @field:Pattern(regexp = "^#[0-9A-Fa-f]{6}$") val infoColor: String,
     val logoUrl: String? = null,
     val enabledFeatures: Map<String, Boolean>? = null,
+    val containerPrices: Map<String, Int>? = null,
 )
 
 data class MunicipalityCustomization(
@@ -43,6 +44,7 @@ data class MunicipalityCustomization(
     val infoColor: String,
     val logoUrl: String? = null,
     val enabledFeatures: Map<String, Boolean> = emptyMap(),
+    val containerPrices: Map<String, Int> = emptyMap(),
 )
 
 data class MunicipalitySummary(
@@ -90,7 +92,15 @@ class TenantCustomizationRepository(
                 )
             }.optional()
             .orElse(null)
-            ?.let { it.copy(enabledFeatures = features(tenantId)) }
+            ?.let { it.copy(enabledFeatures = features(tenantId), containerPrices = prices(tenantId)) }
+
+    private fun prices(tenantId: String): Map<String, Int> =
+        jdbc
+            .sql("select offer_key, price_cents from municipality_container_price where tenant_id = :tenantId")
+            .param("tenantId", tenantId)
+            .query { row, _ -> row.getString("offer_key") to row.getInt("price_cents") }
+            .list()
+            .toMap()
 
     private fun features(tenantId: String): Map<String, Boolean> =
         jdbc
@@ -142,6 +152,23 @@ class TenantCustomizationRepository(
                     .param("tenantId", tenantId)
                     .param("key", key)
                     .param("enabled", enabled)
+                    .update()
+            }
+        }
+        input.containerPrices?.forEach { (key, price) ->
+            val changedPrice =
+                jdbc
+                    .sql("update municipality_container_price set price_cents = :price where tenant_id = :tenantId and offer_key = :key")
+                    .param("price", price)
+                    .param("tenantId", tenantId)
+                    .param("key", key)
+                    .update()
+            if (changedPrice == 0) {
+                jdbc
+                    .sql("insert into municipality_container_price (tenant_id, offer_key, price_cents) values (:tenantId, :key, :price)")
+                    .param("price", price)
+                    .param("tenantId", tenantId)
+                    .param("key", key)
                     .update()
             }
         }
@@ -219,6 +246,7 @@ class TenantConfigService(
             name = custom.name,
             shortName = custom.shortName,
             enabledFeatures = base.enabledFeatures + custom.enabledFeatures,
+            containerPrices = base.containerPrices + custom.containerPrices,
             branding =
                 base.branding.copy(
                     logoUrl = custom.logoUrl ?: base.branding.logoUrl,
@@ -259,6 +287,9 @@ class TenantConfigService(
         input: MunicipalityCustomizationInput,
     ): MunicipalityCustomization {
         if (tenantKey !in properties.tenants) throw PilotValidationException("Unbekannte Kommune: $tenantKey")
+        if (input.containerPrices?.any { (key, price) -> key !in setOf("bag", "compact", "project") || price !in 0..1000000 } == true) {
+            throw PilotValidationException("Containerpreise benötigen eine bekannte Größe und einen Betrag zwischen 0 und 10.000 Euro.")
+        }
         if (input.logoUrl != null && input.logoUrl !in logos) throw PilotValidationException("Bitte ein freigegebenes Logo auswählen.")
         if (input.enabledFeatures?.keys?.any { it !in configurableFeatures } ==
             true

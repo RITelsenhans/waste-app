@@ -96,6 +96,8 @@ Stand: 28. November 2026
 
 | D-073 | Der synthetische Pilot erhält zusätzlich zu Aachen die erfundene Kommune Lindenstadt. Bestehende PostgreSQL-Kommunenprofile werden um lokale Logoauswahl und neun Laufzeitschalter erweitert. Öffentliche API-Funktionen prüfen die effektive Konfiguration; die Webansicht blendet Angebote, Navigation und Datenabrufe konsistent aus. | Erprobt die im Neustart gewünschte Kommunentrennung ohne neue Plattform. Speicherung veröffentlicht direkt; Versionsfreigabe, individuelles Rollenmodell und vollständiger Rollback bleiben spätere Aufgaben. Siehe ADR-0014. |
 
+| D-074 | Bürgerservices werden kompakter; Drei-Monats-Kalender zuerst, gezielte Verpackungslinks, editierbare Problemvorlagen und Sperrmüll-Abholadresse, kommunale Container-Beispielpreise und separate 24/7-Simulation mit Demo-Rechnung. Eigene Fotos werden auf ausdrücklichen Nutzerwunsch ausschließlich lokal im Browser ausgewertet. | Bestehende Architektur bleibt erhalten. Erkennung liefert bestätigungspflichtige Vorschläge, keine Entsorgungsgarantie; kein Foto-Upload und keine echte SAP-Buchung. Modell-/Runtime-Download wird erläutert. Schadstoffmobil bleibt vorgeschlagener Folgeauftrag. Siehe ADR-0015. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:
