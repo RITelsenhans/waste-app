@@ -13,7 +13,7 @@
   Lizenz-Deny-Liste.
 - Dependabot beobachtet npm/pnpm, Gradle und GitHub Actions wöchentlich.
 - Der Qualitätsagent besitzt zusätzlich ausschließlich lesende Rechte für Actions,
-  Pull Requests und Security Events. Er zeigt einen veralteten Security-/CodeQL-Lauf,
+  Pull Requests und Dependabot-Meldungen (`vulnerability-alerts: read`). Er zeigt einen veralteten Security-/CodeQL-Lauf,
   offene hohe oder kritische Dependabot-Alerts und reguläre Updatevorschläge getrennt
   an; normale Updates sind kein Sicherheitsfund.
 - Der einzige produktionsnahe Schreibtest verwendet ein zufälliges synthetisches
@@ -31,3 +31,20 @@ CodeQL-, Secret-Scanning- und Dependabot-Alerts werden vor jeder Übergabe gepr�
 Threat Modeling, Container-Scans, SBOM, Header-Policy, Rate Limits, WAF und produktive
 Secret-Verwaltung sind nach Wahl der Betriebsplattform umzusetzen. Dependency Audit und
 CodeQL ersetzen keine Datenschutz-, Penetrations- oder Betriebsfreigabe.
+
+## Sicherheitsneustart vom 28. November 2026
+
+Der veröffentlichte Pilotstand `36b51e4` wurde mit dem vorhandenen iOS-Stand
+`17f0057` zusammengeführt. Der letzte Abhängigkeitsscan des aktualisierten Stands
+meldet **0 kritische, 0 hohe und 3 mittlere Advisories**. Die verbleibenden
+Tooling-Pfade und ihre Nacharbeit sind in
+[Abhängigkeiten und Lizenzen](../architecture/dependencies.md) dokumentiert.
+Die geltenden Audit- und Merge-Grenzwerte wurden nicht abgesenkt.
+
+Frozen Install, Formatierung, Lint, Typprüfung, Vertrags-, Unit- und
+API-Integrationstests sowie Builds für Bürgeransicht, Admin, Mobile und API wurden
+lokal erfolgreich ausgeführt. Zusätzlich bestanden 60 Desktop-/Mobil-Browserprüfungen
+einschließlich automatisierter Barrierefreiheitschecks und 7 Anmeldeprüfungen.
+GitHub-Nachweise und Veröffentlichung werden im [Sicherheits-Pull-Request](https://github.com/RITelsenhans/waste-app/pull/81)
+nachgeführt. Dieser Nachweis ist auf bekannte Abhängigkeitsschwächen und die
+bestehenden Pilotprüfungen begrenzt und ersetzt keine Produktivfreigabe.
