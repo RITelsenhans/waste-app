@@ -7,7 +7,7 @@
     "branding": {
       "logoUrl": "/regio-it-logo.png",
       "primaryColor": "#C8102E",
-      "infoColor": "#008F8C"
+      "infoColor": "#007D7A"
     },
     "timezone": "Europe/Berlin",
     "locales": ["de-DE"],
@@ -17,7 +17,9 @@
       "calendar": false,
       "wasteGuide": false,
       "sites": false,
-      "notices": false
+      "notices": false,
+      "sortingShowcase": true,
+      "containerShopShowcase": true
     },
     "legalLinks": {
       "imprint": "#impressum",

@@ -1,5 +1,6 @@
 "use client";
 
+import { isMunicipalityViewEnabled } from "@waste/api-client";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,9 @@ export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeader
       .then((response) => (response.ok ? (response.json() as Promise<Municipality[]>) : []))
       .then((items) => {
         if (items.length) setMunicipalities(items);
+      })
+      .catch(() => {
+        /* Current municipality remains usable while the list is unavailable. */
       });
   }, []);
 
@@ -65,7 +69,11 @@ export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeader
           href={`/${tenantKey}`}
         >
           <Image
-            alt="regio iT"
+            alt={
+              config.branding.logoUrl === "/regio-it-logo.png"
+                ? "regio iT"
+                : `Logo ${config.shortName}`
+            }
             className="brand-logo"
             height={59}
             priority
@@ -78,19 +86,21 @@ export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeader
           </span>
         </Link>
         <nav className="desktop-nav" aria-label="Hauptnavigation">
-          {navigation.map((item) => (
-            <Link
-              aria-current={
-                view === item.view || (item.view === "services" && servicesActive)
-                  ? "page"
-                  : undefined
-              }
-              href={`/${tenantKey}${item.href}`}
-              key={item.view}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navigation
+            .filter((item) => isMunicipalityViewEnabled(config.enabledFeatures, item.view))
+            .map((item) => (
+              <Link
+                aria-current={
+                  view === item.view || (item.view === "services" && servicesActive)
+                    ? "page"
+                    : undefined
+                }
+                href={`/${tenantKey}${item.href}`}
+                key={item.view}
+              >
+                {item.label}
+              </Link>
+            ))}
         </nav>
         <div className="header-context">
           {municipalities.length > 1 && (

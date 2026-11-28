@@ -118,6 +118,25 @@ export type MunicipalityCustomizationInput = {
   email: string;
   primaryColor: string;
   infoColor: string;
+  /**
+   * Freigegebenes lokales Logo; keine externen URLs oder Uploads.
+   */
+  logoUrl?:
+    "/regio-it-logo.png" | "/municipalities/lindenstadt.svg" | "/municipalities/kommune.svg";
+  /**
+   * Nur übergebene Schalter werden geändert. Speichern wirkt sofort; deaktivierte öffentliche Endpunkte liefern 404.
+   */
+  enabledFeatures?: {
+    calendar?: boolean;
+    wasteGuide?: boolean;
+    sites?: boolean;
+    notices?: boolean;
+    defectCases?: boolean;
+    bulkWaste?: boolean;
+    recyclingAccessShowcase?: boolean;
+    sortingShowcase?: boolean;
+    containerShopShowcase?: boolean;
+  };
 };
 
 export type MunicipalityCustomization = MunicipalityCustomizationInput & {
@@ -254,7 +273,7 @@ export type NoticeInput = {
 export type ContentAuditEvent = {
   id: string;
   tenantId: string;
-  contentType: "collections" | "waste-guide" | "sites" | "notices";
+  contentType: "collections" | "waste-guide" | "sites" | "notices" | "municipality";
   contentId: string;
   action: "created" | "updated" | "published" | "moved-to-draft" | "deleted";
   publicationStatus: "draft" | "published" | null;
@@ -711,6 +730,10 @@ export type SearchWasteGuideErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type SearchWasteGuideError = SearchWasteGuideErrors[keyof SearchWasteGuideErrors];
@@ -739,6 +762,10 @@ export type GetSitesErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type GetSitesError = GetSitesErrors[keyof GetSitesErrors];
@@ -767,6 +794,10 @@ export type GetNoticesErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type GetNoticesError = GetNoticesErrors[keyof GetNoticesErrors];
@@ -1457,6 +1488,10 @@ export type CreateDefectCaseErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type CreateDefectCaseError = CreateDefectCaseErrors[keyof CreateDefectCaseErrors];
@@ -1488,6 +1523,10 @@ export type GetBulkWasteRulesErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type GetBulkWasteRulesError = GetBulkWasteRulesErrors[keyof GetBulkWasteRulesErrors];
@@ -1517,6 +1556,10 @@ export type GetBulkWasteSlotsErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
 };
 
 export type GetBulkWasteSlotsError = GetBulkWasteSlotsErrors[keyof GetBulkWasteSlotsErrors];
@@ -1546,6 +1589,10 @@ export type CreateBulkWasteOrderErrors = {
    * Eingaben sind unvollständig oder fachlich ungültig.
    */
   400: Problem;
+  /**
+   * Die angeforderte Ressource ist nicht vorhanden.
+   */
+  404: Problem;
   /**
    * Slot oder fachliche Grenze ist nicht mehr verfügbar.
    */

@@ -6,7 +6,7 @@ import { adminRequest } from "../lib/admin-api";
 
 type AuditEvent = {
   id: string;
-  contentType: "collections" | "waste-guide" | "sites" | "notices";
+  contentType: "collections" | "waste-guide" | "sites" | "notices" | "municipality";
   contentId: string;
   action: "created" | "updated" | "published" | "moved-to-draft" | "deleted";
   publicationStatus: "draft" | "published" | null;
@@ -19,6 +19,7 @@ const contentLabels: Record<AuditEvent["contentType"], string> = {
   "waste-guide": "Abfall-ABC",
   sites: "Standort",
   notices: "Hinweis",
+  municipality: "Kommunenprofil und Funktionen",
 };
 
 const actionLabels: Record<AuditEvent["action"], string> = {

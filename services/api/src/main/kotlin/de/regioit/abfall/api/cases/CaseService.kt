@@ -4,6 +4,7 @@ import de.regioit.abfall.api.content.ContentRepository
 import de.regioit.abfall.api.support.PilotConflictException
 import de.regioit.abfall.api.support.PilotNotFoundException
 import de.regioit.abfall.api.support.PilotValidationException
+import de.regioit.abfall.api.tenant.TenantConfigService
 import de.regioit.abfall.api.tenant.WasteProperties
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -18,6 +19,7 @@ class CaseService(
     private val contentRepository: ContentRepository,
     private val clock: Clock,
     private val properties: WasteProperties,
+    private val tenantConfig: TenantConfigService,
 ) {
     private val defectCategories =
         setOf("bin-not-emptied", "damaged-bin", "illegal-dumping", "dirty-site", "depot-container", "other")
@@ -40,6 +42,7 @@ class CaseService(
         input: DefectCaseInput,
     ): CaseCreationResult {
         validateTenant(input.tenantId)
+        tenantConfig.requireFeature(input.tenantId, "defectCases")
         validateIdempotencyKey(idempotencyKey)
         validateDefect(input)
         repository.findIdempotentCase(input.tenantId, "defect", idempotencyKey)?.let {
@@ -75,6 +78,7 @@ class CaseService(
 
     fun bulkWasteRules(tenantId: String): BulkWasteRules {
         validateTenant(tenantId)
+        tenantConfig.requireFeature(tenantId, "bulkWaste")
         return BulkWasteRules(
             tenantId = tenantId,
             maxTotalItems = 10,
@@ -90,6 +94,7 @@ class CaseService(
         addressId: String,
     ): List<BulkWasteSlot> {
         validateTenant(tenantId)
+        tenantConfig.requireFeature(tenantId, "bulkWaste")
         validateAddress(tenantId, addressId)
         return repository.bulkWasteSlots(tenantId)
     }
@@ -101,6 +106,7 @@ class CaseService(
         input: BulkWasteOrderInput,
     ): CaseCreationResult {
         validateTenant(input.tenantId)
+        tenantConfig.requireFeature(input.tenantId, "bulkWaste")
         validateIdempotencyKey(idempotencyKey)
         validateAddress(input.tenantId, input.addressId)
         repository.findIdempotentCase(input.tenantId, "bulk-waste", idempotencyKey)?.let {

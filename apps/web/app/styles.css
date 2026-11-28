@@ -3636,7 +3636,8 @@ button:hover,
     border-top: 1px solid var(--border-default);
     bottom: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     left: 0;
     position: fixed;
     right: 0;
@@ -3765,4 +3766,58 @@ button:hover,
   .sorting-result {
     border: 2px solid CanvasText;
   }
+}
+
+/* Municipality selection remains separate from the brand at every viewport size. */
+@media (max-width: 90rem) and (min-width: 48.01rem) {
+  .brand-copy {
+    display: none;
+  }
+  .brand-link,
+  .desktop-nav {
+    min-width: max-content;
+  }
+}
+@media (max-width: 48rem) {
+  .header-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.5rem;
+  }
+  .brand-link {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .header-context {
+    display: contents;
+  }
+  .municipality-switcher {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .municipality-switcher select {
+    width: min(12rem, 52vw);
+    max-width: 100%;
+  }
+  .header-inner .address-label {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    max-width: 100%;
+  }
+}
+.collection-hero .eyebrow,
+.quick-actions .eyebrow {
+  color: var(--tenant-primary);
+}
+.refresh-button {
+  border-color: var(--tenant-primary);
+}
+.button-link,
+button {
+  box-shadow: 0 0.45rem 1rem color-mix(in srgb, var(--tenant-primary) 16%, transparent);
+}
+button:hover,
+.button-link:hover {
+  box-shadow: 0 0.7rem 1.4rem color-mix(in srgb, var(--tenant-primary) 22%, transparent);
 }

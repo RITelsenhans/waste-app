@@ -2,6 +2,7 @@ package de.regioit.abfall.api.content
 
 import de.regioit.abfall.api.support.PilotNotFoundException
 import de.regioit.abfall.api.support.PilotValidationException
+import de.regioit.abfall.api.tenant.TenantConfigService
 import de.regioit.abfall.api.tenant.WasteProperties
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -719,6 +720,7 @@ class ContentService(
     private val repository: ContentRepository,
     private val clock: Clock,
     private val properties: WasteProperties,
+    private val tenantConfig: TenantConfigService,
 ) {
     private val collectionStatuses = setOf("planned", "moved", "cancelled", "additional")
     private val noticePriorities = setOf("info", "warning", "critical")
@@ -740,6 +742,7 @@ class ContentService(
         addressId: String,
     ): List<CollectionEvent> {
         validateAddress(tenantId, addressId)
+        tenantConfig.requireFeature(tenantId, "calendar")
         val timezone = properties.tenants.getValue(tenantId).timezone
         val today = LocalDate.now(clock.withZone(ZoneId.of(timezone)))
         return repository.collections(tenantId, addressId, today)
@@ -750,6 +753,7 @@ class ContentService(
         query: String,
     ): List<WasteGuideEntry> {
         validateTenant(tenantId)
+        tenantConfig.requireFeature(tenantId, "wasteGuide")
         val normalizedQuery = normalize(query)
         if (normalizedQuery.length < 2) {
             throw PilotValidationException("Bitte mindestens zwei Zeichen für die ABC-Suche eingeben.")
@@ -768,6 +772,7 @@ class ContentService(
         wasteType: String?,
     ): List<Site> {
         validateTenant(tenantId)
+        tenantConfig.requireFeature(tenantId, "sites")
         return repository.sites(tenantId, wasteType?.trim())
     }
 
@@ -776,6 +781,8 @@ class ContentService(
         addressId: String?,
     ): List<Notice> {
         validateTenant(tenantId)
+        tenantConfig.requireFeature(tenantId, "notices")
+        if (addressId != null) validateAddress(tenantId, addressId)
         return repository.notices(tenantId, addressId, clock.instant())
     }
 

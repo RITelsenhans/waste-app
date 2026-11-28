@@ -1,3 +1,4 @@
+import { isMunicipalityViewEnabled } from "@waste/api-client";
 import { notFound } from "next/navigation";
 import { CitizenPilot, type CitizenView } from "../../components/citizen-pilot";
 import {
@@ -24,5 +25,6 @@ export async function TenantViewPage({
 }) {
   const { tenant } = await params;
   const config = await loadTenant(tenant);
-  return <CitizenPilot config={config} tenantKey={tenant} view={view} />;
+  if (!isMunicipalityViewEnabled(config.enabledFeatures, view)) notFound();
+  return <CitizenPilot key={tenant} config={config} tenantKey={tenant} view={view} />;
 }

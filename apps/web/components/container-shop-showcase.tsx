@@ -21,7 +21,13 @@ const containerOptions = [
   },
 ];
 
-export function ContainerShopShowcase({ tenantKey }: { tenantKey: string }) {
+export function ContainerShopShowcase({
+  tenantKey,
+  features,
+}: {
+  tenantKey: string;
+  features: Record<string, boolean>;
+}) {
   return (
     <section className="home-section container-shop" id="container-shop">
       <header className="container-shop__intro">
@@ -64,9 +70,11 @@ export function ContainerShopShowcase({ tenantKey }: { tenantKey: string }) {
             Produktschritt.
           </p>
         </div>
-        <a className="button-link" href={`/${tenantKey}/abfall-abc`}>
-          Entsorgungsweg prüfen
-        </a>
+        {features.wasteGuide && (
+          <a className="button-link" href={`/${tenantKey}/abfall-abc`}>
+            Entsorgungsweg prüfen
+          </a>
+        )}
       </aside>
     </section>
   );

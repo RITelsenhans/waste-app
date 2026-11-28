@@ -6,11 +6,11 @@ test("bietet die öffentliche Kommunenauswahl ohne Anmeldung", async ({ page }) 
   await expect(
     page.getByRole("heading", { name: "Welche Kommune möchten Sie öffnen?" }),
   ).toBeVisible();
-  await expect(page.locator(".municipality-grid a")).toHaveCount(1);
+  await expect(page.locator(".municipality-grid a")).toHaveCount(2);
 
   await page.goto("/demo");
   await expect(page.getByText("Stadt Aachen", { exact: true })).toHaveCount(1);
-  await expect(page.getByLabel("Kommune auswählen")).toHaveCount(0);
+  await expect(page.getByLabel("Kommune auswählen")).toHaveCount(1);
 });
 
 test("ordnet Marke, Navigation und Adresse in einer ruhigen Desktop-Zeile", async ({ page }) => {
@@ -376,9 +376,9 @@ test("zeigt für einen unbekannten Mandanten einen verständlichen Fehlerzustand
 }) => {
   await page.goto("/nicht-vorhanden");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Dieser Einstieg ist nicht konfiguriert." }),
+    page.getByRole("heading", { level: 1, name: "Dieses Angebot ist hier nicht verfügbar." }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Demo öffnen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kommune auswählen" })).toBeVisible();
 });
 
 test("Pflege-Unit zeigt Eingabeformulare und Vorgangsliste", async ({ page }) => {
