@@ -2,7 +2,7 @@
 
 - Status: angenommen
 - Datum: 5. August 2026
-- Aktualisiert: 13. August 2026
+- Aktualisiert: 28. November 2026
 
 ## Kontext
 
@@ -105,9 +105,17 @@ die begrenzte Entra-ID-App und ihre administrative Freigabe stehen noch aus.
   Ausgabeschema. Sie darf weder Dateien verändern noch Pull Requests, Merges oder
   Deployments auslösen. Ein Pull Request wird höchstens empfohlen.
 - Workflow-Tokenrechte bleiben ausschließlich lesend und sind auf `actions`,
-  `contents`, `pull-requests` und `security-events` begrenzt; alle Actions sind auf
+  `contents`, `pull-requests` und `vulnerability-alerts` begrenzt; alle Actions sind auf
   vollständige Commit-SHAs gepinnt. Passwörter und Tokens erscheinen in keinem
   Artefakt.
+- `vulnerability-alerts: read` ersetzt die bisherige, für Dependabot ungeeignete
+  Berechtigung `security-events: read`. Das integrierte Workflow-Token erhält damit
+  ausschließlich den benötigten Lesezugriff; ein zusätzliches persönliches Token
+  ist nicht erforderlich. Grundlage ist die
+  [GitHub-Workflow-Dokumentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions).
+- Manuelle Kontrollläufe versenden standardmäßig keine E-Mail. Der Versand kann
+  ausdrücklich über `send_email` aktiviert werden; der bestehende Versand bei
+  geplanten Läufen bleibt erhalten.
 
 ## Folgen
 

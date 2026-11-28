@@ -51,6 +51,9 @@ muss deshalb zuerst nach `main` übernommen werden. Erst danach:
 
 1. **Actions → Qualitätsagent** öffnen.
 2. Für einen ersten Kontrolllauf **Run workflow** wählen und bestätigen.
+   **send_email** bleibt für technische Kontrollläufe ausgeschaltet. Der Bericht
+   steht trotzdem vollständig als Artefakt bereit. Geplante Läufe verwenden den
+   bestehenden E-Mail-Versand weiterhin.
 3. Ergebnis und Artefakt prüfen.
 
 Danach läuft er automatisch um 07:30 und 18:30 Uhr Berliner Zeit. Der Checkout bleibt
@@ -68,6 +71,13 @@ Vercel muss unter **Settings → Environment Variables** die Option **Automatica
 expose System Environment Variables** aktiviert haben. Railway stellt seine
 Git-Deploymentvariablen bei GitHub-basierten Deployments automatisch bereit. Der
 Agent gibt weder Commitnachrichten noch Autorendaten aus.
+
+Zum Lesen von Dependabot-Meldungen benötigt das Workflow-Token
+`vulnerability-alerts: read`. `security-events: read` gilt für Code-Scanning und
+reicht dafür nicht aus. Ein HTTP 403 bleibt als unvollständiges Monitoring sichtbar;
+er darf nicht als „keine Sicherheitsmeldungen“ interpretiert werden. Diese
+Berechtigung muss in der Workflow-Datei auf `main` stehen, weil von dort die
+Zeitpläne gestartet werden.
 
 ## Technische Prüftiefe
 
