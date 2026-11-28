@@ -11,15 +11,6 @@ alter table content_audit_event add constraint content_audit_event_type_check
 insert into municipality_customization (tenant_id, name, short_name, city, reporting_office, phone, email, primary_color, info_color, logo_url)
 values ('lindenstadt', 'Lindenstadt · Demo', 'Lindenstadt', 'Lindenstadt', 'Demo-Abfallservice Lindenstadt', '0000 000000', 'lindenstadt@example.invalid', '#005A9C', '#007C91', '/municipalities/lindenstadt.svg');
 insert into municipality_feature (tenant_id, feature_key, enabled) values
-    ('demo', 'calendar', true),
-    ('demo', 'wasteGuide', true),
-    ('demo', 'sites', true),
-    ('demo', 'notices', true),
-    ('demo', 'defectCases', true),
-    ('demo', 'bulkWaste', true),
-    ('demo', 'recyclingAccessShowcase', true),
-    ('demo', 'sortingShowcase', true),
-    ('demo', 'containerShopShowcase', true),
     ('lindenstadt', 'calendar', true),
     ('lindenstadt', 'wasteGuide', true),
     ('lindenstadt', 'sites', true),

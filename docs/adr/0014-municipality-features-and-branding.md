@@ -8,7 +8,7 @@
 
 Aachen (`demo`) bleibt erhalten. `lindenstadt` ist eine vollständig erfundene zweite Kommune mit eigenen Adressen, Terminen, Standorten, Hinweisen und Regeln. Flyway V12 ergänzt die vorhandene PostgreSQL-Pflege um Logo und Funktionsschalter. Die Registrierung von Kommunen bleibt dateibasiert; Branding und Schalter werden zur Laufzeit aus der Datenbank darübergelegt. Dies konkretisiert ADR-0002 für den bereits bestehenden Datenbankpiloten.
 
-Die geschützte Kommunenpflege kann neun Angebote schalten. Speichern veröffentlicht sofort; die Oberfläche benennt diese Wirkung. Nicht übergebene Felder bleiben erhalten, damit ältere Clients keine Schalter zurücksetzen. SortierKompass benötigt das Abfall-ABC. Die Startseite und Adressauswahl bleiben immer erreichbar.
+Die geschützte Kommunenpflege kann neun Angebote schalten. Speichern veröffentlicht sofort; die Oberfläche benennt diese Wirkung. Nicht übergebene Felder bleiben erhalten, damit ältere Clients keine Schalter zurücksetzen. SortierKompass benötigt das Abfall-ABC. Die Startseite und Adressauswahl bleiben immer erreichbar. Für Aachen werden bei der Migration keine Funktionswerte erzwungen: bestehende Datei- oder Umgebungswerte gelten bis zur ersten bewussten Änderung in der Pflege weiter.
 
 Die öffentlichen Content-/Vorgangsdienste prüfen die aktuelle Konfiguration vor Lesezugriffen bzw. neuen Anträgen. Ausgeschaltete Angebote liefern 404. Bereits angelegte Vorgänge bleiben mit ihrem Zugangsschlüssel abrufbar; begonnene synthetische Zufahrten dürfen abgeschlossen werden. Die geschützte Redaktion darf deaktivierte Inhalte weiter vorbereiten. Der gemeinsame Pilotzugang erlaubt weiterhin die Pflege aller Demo-Kommunen; dies ist keine Berechtigungstrennung zwischen produktiven kommunalen Redaktionen.
 
