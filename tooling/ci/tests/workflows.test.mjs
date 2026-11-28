@@ -36,7 +36,7 @@ test("workflows use least privilege and never pull_request_target", async () => 
     if (workflowName === "quality-agent.yml") {
       assert.match(
         workflow,
-        /^permissions:\n  actions: read\n  contents: read\n  pull-requests: read\n  security-events: read$/m,
+        /^permissions:\n  actions: read\n  contents: read\n  pull-requests: read\n  vulnerability-alerts: read$/m,
       );
     } else {
       assert.match(workflow, /^permissions:\n  contents: read$/m);
@@ -171,6 +171,11 @@ test("quality agent is read-only for GitHub and publishes an animated report", a
   assert.match(workflow, /node tooling\/quality-agent\/send-report-email\.mjs/);
   assert.match(workflow, /M365_CLIENT_SECRET: \$\{\{ secrets\.M365_CLIENT_SECRET \}\}/);
   assert.match(workflow, /QUALITY_REPORT_EMAIL_TO: \$\{\{ secrets\.QUALITY_REPORT_EMAIL_TO \}\}/);
+  assert.match(workflow, /send_email:[\s\S]*?type: boolean\n        default: false/);
+  assert.match(
+    workflow,
+    /name: Qualitätsbericht per Microsoft 365 versenden[\s\S]*?if: always\(\) && steps\.report-artifact\.outcome == 'success' && \(github\.event_name == 'schedule' \|\| inputs\.send_email\)/,
+  );
   assert.match(
     workflow,
     /name: Qualitätsbericht per Microsoft 365 versenden[\s\S]*?continue-on-error: true/,
