@@ -78,7 +78,8 @@ test("veröffentlicht Funktionsänderungen nur für die gewählte Kommune", asyn
     "http://localhost:13001/admin-api/v1/admin/tenants/lindenstadt",
   );
   expect(originalResponse.ok()).toBeTruthy();
-  const { tenantId: _tenantId, ...original } = await originalResponse.json();
+  const original = await originalResponse.json();
+  delete original.tenantId;
   try {
     await page.goto("http://localhost:13001");
     await page.getByRole("button", { name: "Kommune", exact: true }).click();
