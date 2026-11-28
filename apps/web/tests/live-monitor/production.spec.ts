@@ -356,8 +356,10 @@ test("prüft die veröffentlichte Bürgeranwendung und begrenzte technische Wart
       await page.goto("/demo/services/recyclinghof-24-7", { waitUntil: "domcontentloaded" });
       const access = page.locator("#nachtzugang");
       await expect(access.getByText("Hardware-Simulation.")).toBeVisible();
-      await expect(access.getByText("Schranke geschlossen", { exact: true })).toBeVisible();
-      await expect(access.locator(".journey-card")).toHaveCount(4);
+      await expect(access.locator("#nachtzufahrt")).toHaveCount(0);
+      await expect(
+        access.getByRole("button", { name: "Zugang verbindlich simulieren" }),
+      ).toBeEnabled();
     },
   );
 
@@ -380,13 +382,14 @@ test("prüft die veröffentlichte Bürgeranwendung und begrenzte technische Wart
         await access.getByLabel("Demo-Kennzeichen").fill(qualityAgentCredential);
         await access.getByLabel("Ich verwende ausschließlich synthetische Testdaten.").check();
         await access.getByRole("button", { name: "Zugang verbindlich simulieren" }).click();
-        const status = access.locator(".gate-message");
+        const status = access.locator(".access-request-status");
         await expect(status).toContainText(/Zugang DEMO-Z-[A-F0-9]{12} ist ausgestellt/);
         reference = (await status.innerText()).match(/DEMO-Z-[A-F0-9]{12}/)?.[0];
         expect(reference, "Die Oberfläche zeigt keine Vorgangsreferenz an.").toMatch(
           /^DEMO-Z-[A-F0-9]{12}$/,
         );
 
+        await access.getByRole("link", { name: "Simulation starten", exact: true }).click();
         for (const action of [
           "Ankunft jetzt scannen",
           "Einfahrt jetzt bestätigen",
@@ -395,8 +398,13 @@ test("prüft die veröffentlichte Bürgeranwendung und begrenzte technische Wart
         ]) {
           await access.getByRole("button", { name: action }).click();
         }
+        await expect(page.getByRole("dialog", { name: "Beispielrechnung" })).toBeVisible();
+        await expect(page.getByRole("dialog")).toContainText("kein SAP-Beleg gebucht");
+        await page.getByRole("button", { name: "Beispielrechnung schließen" }).click();
         await expect(access.getByText("Besuch abgeschlossen", { exact: true })).toBeVisible();
-        await expect(status).toContainText("Ausfahrt abgeschlossen – Schranke geschlossen.");
+        await expect(access.locator(".gate-message")).toContainText(
+          "Ausfahrt abgeschlossen – Schranke geschlossen.",
+        );
       } catch (error) {
         primaryError = error;
       } finally {

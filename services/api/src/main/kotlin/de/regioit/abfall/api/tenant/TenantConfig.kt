@@ -19,6 +19,7 @@ data class TenantConfig(
     val serviceArea: ServiceArea = ServiceArea(),
     val supportContacts: List<SupportContact> = emptyList(),
     val contentVersion: String = "",
+    val containerPrices: Map<String, Int> = emptyMap(),
 )
 
 data class Branding(

@@ -116,4 +116,19 @@ class MunicipalityIntegrationTests {
             jsonPath("$.enabledFeatures.calendar") { value(true) }
         }
     }
+
+    @Test fun `container prices are validated tenant scoped and preserved for old clients`() {
+        save(input(""", "containerPrices":{"bag":15900}""")).andExpect {
+            status { isOk() }
+            jsonPath("$.containerPrices.bag") { value(15900) }
+            jsonPath("$.containerPrices.compact") { value(24900) }
+        }
+        save(input()).andExpect { jsonPath("$.containerPrices.bag") { value(15900) } }
+        mvc.get("/v1/tenants/lindenstadt/config").andExpect { jsonPath("$.containerPrices.bag") { value(15900) } }
+        mvc.get("/v1/tenants/demo/config").andExpect { jsonPath("$.containerPrices.bag") { value(12900) } }
+        for (prices in listOf("{\"unknown\":100}", "{\"bag\":-1}", "{\"bag\":1000001}")) {
+            save(input(""", "containerPrices":$prices""")).andExpect { status { isBadRequest() } }
+        }
+        mvc.get("/v1/tenants/lindenstadt/config").andExpect { jsonPath("$.containerPrices.bag") { value(15900) } }
+    }
 }

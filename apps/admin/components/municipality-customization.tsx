@@ -1,7 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { municipalityFeatures, municipalityLogos, whiteContrast } from "@waste/api-client";
+import {
+  containerCatalog,
+  municipalityFeatures,
+  municipalityLogos,
+  whiteContrast,
+} from "@waste/api-client";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Icon } from "@waste/ui";
@@ -19,6 +24,7 @@ type Customization = {
   infoColor: string;
   logoUrl: string;
   enabledFeatures: Record<string, boolean>;
+  containerPrices: Record<string, number>;
 };
 
 const colorPalettes = [
@@ -89,6 +95,12 @@ export function MunicipalityCustomization({
             infoColor,
             logoUrl,
             enabledFeatures: features,
+            containerPrices: Object.fromEntries(
+              containerCatalog.map((item) => [
+                item.id,
+                Math.round(Number(form.get(`price-${item.id}`)) * 100),
+              ]),
+            ),
           }),
         },
       );
@@ -262,6 +274,26 @@ export function MunicipalityCustomization({
               {label}
             </label>
           ))}
+        </fieldset>
+        <fieldset className="feature-options">
+          <legend>Container-Beispielpreise für {customization.shortName}</legend>
+          <p>Bruttopreise in Euro für die Vergleichsvorschau. Es entstehen keine Bestellungen.</p>
+          <div className="edit-grid">
+            {containerCatalog.map((item) => (
+              <label key={item.id}>
+                {item.title} ({item.volume}) · EUR
+                <input
+                  name={`price-${item.id}`}
+                  type="number"
+                  min="0"
+                  max="10000"
+                  step="0.01"
+                  defaultValue={(customization.containerPrices?.[item.id] ?? 0) / 100}
+                  required
+                />
+              </label>
+            ))}
+          </div>
         </fieldset>
         <button type="submit" disabled={!contrastValid || saving}>
           {saving ? "Wird gespeichert …" : "Kommunenprofil speichern"}

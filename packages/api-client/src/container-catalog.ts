@@ -1,0 +1,36 @@
+/** Synthetic catalogue: dimensions, contents and prices are examples, not offers. */
+export const containerCatalog = [
+  {
+    id: "bag",
+    title: "Projekt-Sack",
+    volume: "1 m³",
+    dimensions: "ca. 1 × 1 × 1 m",
+    capacity: "1.000 Liter · etwa 10 Säcke à 100 Liter",
+    materials: "Sortenreiner mineralischer Bauschutt, z. B. Ziegel und Fliesen.",
+    excludes: "Keine Dämmstoffe, Chemikalien, Asbest oder Elektrogeräte.",
+    example: "Kleines Bad renovieren; wenig Stellfläche.",
+    icon: "bag",
+  },
+  {
+    id: "compact",
+    title: "Kompaktcontainer",
+    volume: "5 m³",
+    dimensions: "ca. 3 × 1,8 × 1,2 m (Außenmaß)",
+    capacity: "5.000 Liter · etwa 50 Säcke à 100 Liter",
+    materials: "Sortiertes Holz oder Grünschnitt; Abfallart vorab festlegen.",
+    excludes: "Keine Vermischung mit Bauschutt, Problemstoffen oder Elektrogeräten.",
+    example: "Keller räumen oder einen Garten zurückschneiden.",
+    icon: "container",
+  },
+  {
+    id: "project",
+    title: "Projektcontainer",
+    volume: "7 m³",
+    dimensions: "ca. 3,5 × 1,8 × 1,5 m (Außenmaß)",
+    capacity: "7.000 Liter · etwa 70 Säcke à 100 Liter",
+    materials: "Sperrige Möbel oder sortierte Bauabfälle nach Vereinbarung.",
+    excludes: "Keine gefährlichen Abfälle, Batterien, Asbest oder Flüssigkeiten.",
+    example: "Größerer Umbau oder umfangreiche Haushaltsauflösung.",
+    icon: "container",
+  },
+] as const;

@@ -14,6 +14,10 @@
   Der Showcase umfasst Antrag, Code oder `DEMO-`-Kennzeichen und simulierte
   Scanner-/Schrankenereignisse. Reale Kennzeichenerkennung, Hardwareansteuerung und
   Zutrittsbetrieb bleiben außerhalb des Umfangs.
+- Ergänzend freigegeben sind die kompakten Web-Bürgerservices nach ADR-0015, kommunale
+  Container-Beispielpreise, eine abweichende Demo-Abholadresse sowie ausschließlich
+  lokale Fotoerkennung im SortierKompass. Foto-Upload an einen Server ist nicht freigegeben.
+  Eine Beispielrechnung erläutert den vorgesehenen SAP-Folgeprozess ohne Buchung.
 - Pilotfunktionen dürfen nicht als produktionsreif bezeichnet oder ohne die noch
   fehlenden Sicherheits-, Datenschutz-, Fachverfahrens- und Betriebsfreigaben
   ausgerollt werden.

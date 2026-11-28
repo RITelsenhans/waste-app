@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("bietet die öffentliche Kommunenauswahl ohne Anmeldung", async ({ page }) => {
@@ -59,11 +60,11 @@ test("lädt die kompakte personalisierte Aachen-Pilotstartseite", async ({ page 
   const additionalServices = page.getByRole("navigation", { name: "Weitere Angebote" });
   await expect(additionalServices.getByRole("link", { name: /Gelber Sack/ })).toHaveAttribute(
     "href",
-    "/demo/abfall-abc",
+    "/demo/abfall-abc?q=Gelber%20Sack",
   );
   await expect(additionalServices.getByRole("link", { name: /Gelbe Tonne/ })).toHaveAttribute(
     "href",
-    "/demo/kalender",
+    "/demo/kalender?abfall=verpackungen",
   );
   await expect(additionalServices.getByRole("link", { name: /Container-Shop/ })).toHaveAttribute(
     "href",
@@ -191,20 +192,18 @@ test("verteilt die fünf digitalen Services auf eigene Seiten", async ({ page })
 test("zeigt den Container-Shop als ehrliche, klickbare Pilot-Vorschau", async ({ page }) => {
   await page.goto("/demo/services/container-shop");
 
-  await expect(
-    page.getByRole("heading", { name: "Container passend zum Projekt finden" }),
-  ).toBeVisible();
-  await expect(page.locator(".container-option")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Container auswählen" })).toBeVisible();
+  await expect(page.locator(".container-choice")).toHaveCount(3);
   await expect(page.locator(".container-shop__intro .waste-status-badge")).toHaveCSS(
     "border-top-width",
     "0px",
   );
-  await expect(page.getByText("Noch keine Bestellung und keine Preiszusage")).toBeVisible();
+  await expect(page.getByText("Beispielpreise · keine Bestellung")).toBeVisible();
   await expect(page.getByRole("button", { name: /bestellen/i })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Entsorgungsweg prüfen" })).toHaveAttribute(
-    "href",
-    "/demo/abfall-abc",
-  );
+  await expect(page.getByRole("link", { name: "Entsorgungsweg prüfen" })).toHaveCount(0);
+  await page.getByRole("button", { name: /1 m³ · Projekt-Sack/ }).click();
+  await expect(page.locator(".container-detail")).toContainText("1.000 Liter");
+  await expect(page.locator(".container-detail")).toContainText("Ziegel und Fliesen");
 });
 
 test("verwendet auf allen Service-Seiten die helle Servicefläche ohne redundanten Rücksprung", async ({
@@ -212,7 +211,7 @@ test("verwendet auf allen Service-Seiten die helle Servicefläche ohne redundant
 }) => {
   await page.goto("/demo/services/sortierkompass");
   await expect(page.getByRole("link", { name: "Alle Services" })).toHaveCount(0);
-  await expect(page.getByText("3 Demo-Bilder")).toBeVisible();
+  await expect(page.getByText("Beispiele & lokale Fotoerkennung")).toBeVisible();
   const sortingBackground = await page
     .locator("#sortierkompass")
     .evaluate((element) => getComputedStyle(element).backgroundImage);
@@ -226,7 +225,7 @@ test("verwendet auf allen Service-Seiten die helle Servicefläche ohne redundant
 
   await page.goto("/demo/services/recyclinghof-24-7");
   await expect(page.locator("#nachtzugang")).toHaveCSS("background-image", sortingBackground);
-  await expect(page.locator("#nachtzufahrt")).toHaveCSS("color", "rgb(23, 49, 59)");
+  await expect(page.locator("#nachtzufahrt")).toHaveCount(0);
 });
 
 test("legt eine synthetische Reklamation an und ruft ihren Status ab", async ({ page }) => {
@@ -268,41 +267,44 @@ test("simuliert den 24-7-Zugang vom Antrag bis zur geschlossenen Ausfahrt", asyn
   const showcase = page.locator("#nachtzugang");
 
   await expect(
-    showcase.getByRole("link", { name: "Grafische Simulation mit Auto direkt ansehen" }),
-  ).toHaveAttribute("href", "#nachtzufahrt");
-  await expect(
     showcase.getByRole("heading", { name: "24/7-Zugang zum Recyclinghof" }),
   ).toBeVisible();
   await expect(showcase.getByText("Hardware-Simulation.")).toBeVisible();
-  await expect(showcase.getByText("Schranke geschlossen", { exact: true })).toBeVisible();
-  await expect(showcase.locator(".journey-card")).toHaveCount(4);
+  await expect(showcase.locator("#nachtzufahrt")).toHaveCount(0);
   await showcase.getByLabel(/synthetische Testdaten/).check();
   await showcase.getByRole("button", { name: "Zugang verbindlich simulieren" }).click();
 
   await expect(showcase.getByText("DEMO-TV-22", { exact: true })).toBeVisible();
   await expect(showcase.getByText("Zugang erteilt", { exact: true })).toBeVisible();
-  await expect(showcase.locator(".journey-action")).toBeInViewport();
-  await expect(showcase.locator(".journey-live-status")).toBeInViewport();
-  const reference = (await showcase.locator(".gate-message").innerText()).match(
+  const reference = (await showcase.locator(".access-request-status").innerText()).match(
     /DEMO-Z-[A-F0-9]{12}/,
   )?.[0];
   expect(reference).toBeDefined();
-
+  await showcase.getByRole("link", { name: "Simulation starten", exact: true }).click();
+  await expect(page).toHaveURL(/recyclinghof-24-7\/simulation$/);
+  await expect(showcase.locator(".access-request-card")).toHaveCount(0);
   await page.reload();
-  await expect(showcase.locator(".gate-message")).toContainText(
-    "wurde in dieser Sitzung wiederhergestellt",
-  );
   await expect(showcase.locator(".gate-message")).toContainText(reference!);
-  await expect(showcase.getByText("DEMO-TV-22", { exact: true })).toBeVisible();
-
+  await expect(showcase.locator(".journey-progress__stop")).toHaveCount(4);
   await showcase.getByRole("button", { name: "Ankunft jetzt scannen" }).click();
   await expect(showcase.getByText("Schranke geöffnet", { exact: true })).toBeVisible();
   await showcase.getByRole("button", { name: "Einfahrt jetzt bestätigen" }).click();
   await showcase.getByRole("button", { name: "Ausfahrt jetzt freigeben" }).click();
   await showcase.getByRole("button", { name: "Ausfahrt jetzt abschließen" }).click();
 
+  await expect(page.getByRole("dialog", { name: "Beispielrechnung" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("RegioConnect");
+  await expect(page.getByRole("dialog")).toContainText("kein SAP-Beleg gebucht");
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.getByRole("button", { name: "Beispielrechnung schließen" }).click();
   await expect(showcase.getByText("Besuch abgeschlossen", { exact: true })).toBeVisible();
-  await expect(showcase.locator(".journey-card.is-complete")).toHaveCount(4);
+  await expect(showcase.locator(".journey-progress__stop.is-complete")).toHaveCount(4);
   await expect(showcase.locator(".gate-message")).toContainText(
     "Ausfahrt abgeschlossen – Schranke geschlossen",
   );
@@ -404,24 +406,19 @@ test("zeigt eine interaktive Standortkarte und mehrere Demo-Adressen", async ({ 
   await expect(page.locator(".result-button")).toHaveCount(12);
 });
 
-test("öffnet den optionalen Kalender für das nächste Quartal", async ({ page }) => {
+test("zeigt die drei Kalendermonate zuerst und die Terminliste nur auf Wunsch", async ({
+  page,
+}) => {
   await page.goto("/demo/kalender");
-  const toggle = page.getByRole("button", {
-    name: "Kalenderansicht für drei Monate öffnen",
-  });
-  await expect(page.locator("#quarter-calendar")).toHaveCount(0);
-  await toggle.click();
-
   await expect(page.locator("#quarter-calendar")).toBeVisible();
   await expect(page.locator(".calendar-month")).toHaveCount(3);
   await expect(page.locator(".calendar-event").first()).toBeVisible();
-  await expect(page.locator(".calendar-agenda strong").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Kalenderansicht schließen" })).toBeVisible();
+  await expect(page.locator(".calendar-agenda")).not.toBeVisible();
   const calendar = await page.locator("#quarter-calendar").boundingBox();
-  const individualDates = await page.locator("#kalender .collection-list").boundingBox();
-  expect(calendar).not.toBeNull();
-  expect(individualDates).not.toBeNull();
-  expect(calendar!.y).toBeLessThan(individualDates!.y);
+  const list = await page.locator(".calendar-list-details").boundingBox();
+  expect(calendar!.y).toBeLessThan(list!.y);
+  await page.getByText(/Alle Termine als Liste anzeigen/).click();
+  await expect(page.locator(".calendar-agenda strong").first()).toBeVisible();
 });
 
 test("speichert die Abfallartenfilter für den Kalender lokal", async ({ page }) => {
@@ -430,9 +427,7 @@ test("speichert die Abfallartenfilter für den Kalender lokal", async ({ page })
 
   await expect(residualFilter).toBeChecked();
   await residualFilter.uncheck();
-  await expect(page.locator("#kalender .collection-card", { hasText: "Restabfall" })).toHaveCount(
-    0,
-  );
+  await expect(page.locator("#kalender .calendar-event", { hasText: "Restabfall" })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByLabel("Restabfall", { exact: true })).not.toBeChecked();
@@ -441,7 +436,6 @@ test("speichert die Abfallartenfilter für den Kalender lokal", async ({ page })
 test("der geöffnete Quartalskalender bleibt bei 320 Pixeln bedienbar", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/demo/kalender");
-  await page.getByRole("button", { name: "Kalenderansicht für drei Monate öffnen" }).click();
 
   const dimensions = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,

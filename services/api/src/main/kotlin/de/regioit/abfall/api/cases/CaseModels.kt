@@ -85,6 +85,7 @@ data class BulkWasteOrderInput(
     @field:Email val contactEmail: String?,
     @field:AssertTrue(message = "Die Zustimmung ist für den Pilotvorgang erforderlich.")
     val consent: Boolean,
+    @field:Size(min = 4, max = 240) val pickupAddress: String? = null,
 )
 
 data class CaseCreationResult(
