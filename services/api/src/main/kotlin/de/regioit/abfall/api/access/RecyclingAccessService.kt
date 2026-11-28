@@ -3,6 +3,7 @@ package de.regioit.abfall.api.access
 import de.regioit.abfall.api.support.PilotConflictException
 import de.regioit.abfall.api.support.PilotNotFoundException
 import de.regioit.abfall.api.support.PilotValidationException
+import de.regioit.abfall.api.tenant.TenantConfigService
 import de.regioit.abfall.api.tenant.WasteProperties
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,6 +21,7 @@ import java.util.UUID
 class RecyclingAccessService(
     private val repository: RecyclingAccessRepository,
     private val properties: WasteProperties,
+    private val tenantConfig: TenantConfigService,
     private val clock: Clock,
 ) {
     private val random = SecureRandom()
@@ -138,9 +140,7 @@ class RecyclingAccessService(
         if (tenant == null) {
             throw PilotNotFoundException("Der Pilotmandant '${input.tenantId}' ist nicht vorhanden.")
         }
-        if (tenant.enabledFeatures["recyclingAccessShowcase"] != true) {
-            throw PilotNotFoundException("Der 24/7-Zugangs-Showcase ist für diesen Mandanten nicht aktiviert.")
-        }
+        tenantConfig.requireFeature(input.tenantId, "recyclingAccessShowcase")
         if (!input.syntheticDataConfirmed) {
             throw PilotValidationException("Im Showcase dürfen ausschließlich synthetische Daten verwendet werden.")
         }

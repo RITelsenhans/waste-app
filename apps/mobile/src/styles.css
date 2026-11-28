@@ -293,3 +293,24 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+.mobile-municipality {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+  margin: max(1rem, env(safe-area-inset-top)) auto 0;
+  padding-inline: 1rem;
+}
+.mobile-municipality select {
+  min-height: 44px;
+  font: inherit;
+  padding: 0.5rem;
+  background: white;
+  color: #222;
+  border: 1px solid #767676;
+  border-radius: 0.5rem;
+}
+.mobile-municipality select:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}

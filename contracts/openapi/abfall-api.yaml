@@ -238,6 +238,8 @@ paths:
                   $ref: "#/components/schemas/WasteGuideEntry"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/sites:
     get:
       operationId: getSites
@@ -261,6 +263,8 @@ paths:
                   $ref: "#/components/schemas/Site"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/notices:
     get:
       operationId: getNotices
@@ -284,6 +288,8 @@ paths:
                   $ref: "#/components/schemas/Notice"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/admin/collections:
     parameters: [{ $ref: "#/components/parameters/PilotAdminToken" }]
     get:
@@ -341,7 +347,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       operationId: updateAdminMunicipalityCustomization
-      summary: Aktualisiert Namen, Kontaktwege und Farben einer Kommune.
+      description: Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Beide Farben benötigen mindestens 4,5 zu 1 Kontrast zu Weiß.
+      summary: Aktualisiert Profil, Logo, Farben und Funktionen einer Kommune.
       tags: [Admin]
       parameters:
         - name: tenantKey
@@ -642,6 +649,8 @@ paths:
                 $ref: "#/components/schemas/CaseCreated"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/bulk-waste/rules:
     get:
       operationId: getBulkWasteRules
@@ -658,6 +667,8 @@ paths:
                 $ref: "#/components/schemas/BulkWasteRules"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/bulk-waste/slots:
     get:
       operationId: getBulkWasteSlots
@@ -677,6 +688,8 @@ paths:
                   $ref: "#/components/schemas/BulkWasteSlot"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/bulk-waste/orders:
     post:
       operationId: createBulkWasteOrder
@@ -711,6 +724,8 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/recycling-access/requests:
     post:
       operationId: createRecyclingAccessRequest
@@ -1182,6 +1197,24 @@ components:
         email: { type: string, format: email }
         primaryColor: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
         infoColor: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        logoUrl:
+          type: string
+          enum: [/regio-it-logo.png, /municipalities/lindenstadt.svg, /municipalities/kommune.svg]
+          description: Freigegebenes lokales Logo; keine externen URLs oder Uploads.
+        enabledFeatures:
+          type: object
+          additionalProperties: false
+          description: Nur übergebene Schalter werden geändert. Speichern wirkt sofort; deaktivierte öffentliche Endpunkte liefern 404.
+          properties:
+            calendar: { type: boolean }
+            wasteGuide: { type: boolean }
+            sites: { type: boolean }
+            notices: { type: boolean }
+            defectCases: { type: boolean }
+            bulkWaste: { type: boolean }
+            recyclingAccessShowcase: { type: boolean }
+            sortingShowcase: { type: boolean }
+            containerShopShowcase: { type: boolean }
     MunicipalityCustomization:
       allOf:
         - $ref: "#/components/schemas/MunicipalityCustomizationInput"
@@ -1551,7 +1584,7 @@ components:
           type: string
         contentType:
           type: string
-          enum: [collections, waste-guide, sites, notices]
+          enum: [collections, waste-guide, sites, notices, municipality]
         contentId:
           type: string
         action:

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { municipalityFeatures, municipalityLogos, whiteContrast } from "@waste/api-client";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Icon } from "@waste/ui";
@@ -15,10 +17,12 @@ type Customization = {
   email: string;
   primaryColor: string;
   infoColor: string;
+  logoUrl: string;
+  enabledFeatures: Record<string, boolean>;
 };
 
 const colorPalettes = [
-  { name: "Regio", primary: "#C8102E", info: "#008F8C" },
+  { name: "Regio", primary: "#C8102E", info: "#007D7A" },
   { name: "Stadtblau", primary: "#005A9C", info: "#007C91" },
   { name: "Kommunalgrün", primary: "#137333", info: "#39796B" },
   { name: "Violett", primary: "#6A3FA0", info: "#3A7D8C" },
@@ -27,28 +31,47 @@ const colorPalettes = [
 
 export function MunicipalityCustomization({
   onMessage,
+  onSaved,
   tenantId,
 }: {
   onMessage: (message: string) => void;
+  onSaved: (customization: Customization) => void;
   tenantId: string;
 }) {
   const [customization, setCustomization] = useState<Customization | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#C8102E");
-  const [infoColor, setInfoColor] = useState("#008F8C");
+  const [infoColor, setInfoColor] = useState("#007D7A");
+  const [logoUrl, setLogoUrl] = useState("/regio-it-logo.png");
+  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
+  const primaryContrast = whiteContrast(primaryColor);
+  const infoContrast = whiteContrast(infoColor);
+  const contrastValid = primaryContrast >= 4.5 && infoContrast >= 4.5;
 
   useEffect(() => {
+    let active = true;
     void adminRequest<Customization>(`/v1/admin/tenants/${encodeURIComponent(tenantId)}`)
       .then((item) => {
+        if (!active) return;
         setCustomization(item);
+        setLogoUrl(item.logoUrl);
+        setFeatures(item.enabledFeatures);
         setPrimaryColor(item.primaryColor);
         setInfoColor(item.infoColor);
       })
-      .catch((error: Error) => onMessage(error.message));
+      .catch((error: Error) => {
+        if (active) onMessage(error.message);
+      });
+    return () => {
+      active = false;
+    };
   }, [onMessage, tenantId]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (!contrastValid || saving) return;
+    setSaving(true);
     try {
       const updated = await adminRequest<Customization>(
         `/v1/admin/tenants/${encodeURIComponent(tenantId)}`,
@@ -64,15 +87,20 @@ export function MunicipalityCustomization({
             email: form.get("email"),
             primaryColor,
             infoColor,
+            logoUrl,
+            enabledFeatures: features,
           }),
         },
       );
       setCustomization(updated);
+      onSaved(updated);
       onMessage(
         "Kommunenprofil gespeichert. Die Bürgeransicht übernimmt es beim nächsten Neuladen.",
       );
     } catch (error) {
       onMessage((error as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -80,7 +108,7 @@ export function MunicipalityCustomization({
 
   return (
     <section className="municipality-panel" aria-labelledby="municipality-title">
-      <p className="eyebrow">Übergeordnete Customizing-Schicht</p>
+      <p className="eyebrow">Auftritt und Funktionen</p>
       <h2 id="municipality-title">
         <span className="form-icon">
           <Icon name="map-pin" />
@@ -88,8 +116,8 @@ export function MunicipalityCustomization({
         Kommune konfigurieren
       </h2>
       <p>
-        Diese Angaben gelten zentral für den ausgewählten kommunalen Mandanten und erscheinen in
-        Bürgeransicht, Kontaktwegen und Meldestellen.
+        Änderungen gelten nur für {customization.name}. Mit „Kommunenprofil speichern“ werden sie
+        sofort veröffentlicht. Geöffnete Bürgeransichten übernehmen sie beim Neuladen.
       </p>
       <form className="waste-card waste-card--raised municipality-form" onSubmit={save}>
         <div className="form-section">
@@ -127,7 +155,37 @@ export function MunicipalityCustomization({
           </div>
         </div>
         <div className="form-section">
-          <h3>Farben</h3>
+          <h3>Logo und Farben</h3>
+          <label>
+            Logo
+            <select value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)}>
+              {municipalityLogos.map(([url, label]) => (
+                <option key={url} value={url}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div
+            className="municipality-preview"
+            aria-label="Vorschau des Auftritts"
+            style={{ borderColor: primaryColor }}
+          >
+            <Image
+              src={logoUrl}
+              alt="Ausgewähltes Kommunenlogo"
+              width={171}
+              height={59}
+              unoptimized
+            />
+            <strong style={{ color: primaryColor }}>
+              {customization.shortName} · Abfall &amp; Recycling
+            </strong>
+            <span style={{ backgroundColor: primaryColor, color: "white" }}>
+              Beispiel einer Schaltfläche
+            </span>
+            <span style={{ borderLeft: `4px solid ${infoColor}` }}>Beispiel eines Hinweises</span>
+          </div>
           <p className="field-help">Farbwelt auswählen oder darunter individuell anpassen.</p>
           <div className="palette-grid" aria-label="Vordefinierte Farbwelten">
             {colorPalettes.map((palette) => {
@@ -173,7 +231,41 @@ export function MunicipalityCustomization({
             </label>
           </div>
         </div>
-        <button type="submit">Kommunenprofil speichern</button>
+        <p role="status">
+          Kontrast zu Weiß: Primärfarbe {primaryContrast.toFixed(1)}:1 (mindestens 4,5:1),
+          Informationsfarbe {infoContrast.toFixed(1)}:1 (mindestens 4,5:1).
+          {!contrastValid && " Bitte dunklere Farben wählen."}
+        </p>
+        <fieldset className="feature-options">
+          <legend>Funktionen für {customization.shortName}</legend>
+          <p>
+            Ausgeschaltete Angebote verschwinden aus der Bürgeransicht. Neue Anfragen über diese
+            Funktionen sind dann gesperrt. Bestehende Vorgänge bleiben abrufbar. Der SortierKompass
+            benötigt das Abfall-ABC.
+          </p>
+          {municipalityFeatures.map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={features[key] === true}
+                disabled={key === "sortingShowcase" && features.wasteGuide !== true}
+                onChange={(event) =>
+                  setFeatures((current) => ({
+                    ...current,
+                    [key]: event.target.checked,
+                    ...(key === "wasteGuide" && !event.target.checked
+                      ? { sortingShowcase: false }
+                      : {}),
+                  }))
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={!contrastValid || saving}>
+          {saving ? "Wird gespeichert …" : "Kommunenprofil speichern"}
+        </button>
       </form>
     </section>
   );

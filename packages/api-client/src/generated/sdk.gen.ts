@@ -325,7 +325,9 @@ export const getAdminMunicipalityCustomization = <ThrowOnError extends boolean =
   >({ url: "/v1/admin/tenants/{tenantKey}", ...options });
 
 /**
- * Aktualisiert Namen, Kontaktwege und Farben einer Kommune.
+ * Aktualisiert Profil, Logo, Farben und Funktionen einer Kommune.
+ *
+ * Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Beide Farben benötigen mindestens 4,5 zu 1 Kontrast zu Weiß.
  */
 export const updateAdminMunicipalityCustomization = <ThrowOnError extends boolean = false>(
   options: Options<UpdateAdminMunicipalityCustomizationData, ThrowOnError>,
