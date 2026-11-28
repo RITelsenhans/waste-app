@@ -103,10 +103,7 @@ export function WasteSortingShowcase({
           </span>
           SortierKompass
         </h2>
-        <p className="sorting-showcase__lead">
-          Gegenstand ansehen, kommunale Regeln zuordnen und den richtigen Entsorgungsweg sofort
-          verstehen.
-        </p>
+        <p className="sorting-showcase__lead">Foto prüfen und passenden Entsorgungsweg finden.</p>
       </div>
 
       <div className={`sorting-showcase__layout is-${state}`}>
