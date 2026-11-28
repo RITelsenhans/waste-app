@@ -50,11 +50,34 @@ test("verlinkt die fünf Kernaufgaben stabil und markiert die aktive Seite", asy
 test("lädt die kompakte personalisierte Aachen-Pilotstartseite", async ({ page }) => {
   await page.goto("/demo");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("August");
-  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("04. August");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^(Mo|Di|Mi|Do|Fr|Sa|So)\., \d{2}\. [\p{L}]+$/u,
+  );
   await expect(page.locator(".collection-address")).toHaveText("Musterstraße 12, 52062 Aachen");
-  await expect(page.locator("#kalender .collection-card")).toHaveCount(3);
+  await expect(page.locator("#kalender")).toHaveCount(0);
   await expect(page.locator("#sortierkompass")).not.toBeVisible();
+  const additionalServices = page.getByRole("navigation", { name: "Weitere Angebote" });
+  await expect(additionalServices.getByRole("link", { name: /Gelber Sack/ })).toHaveAttribute(
+    "href",
+    "/demo/abfall-abc",
+  );
+  await expect(additionalServices.getByRole("link", { name: /Gelbe Tonne/ })).toHaveAttribute(
+    "href",
+    "/demo/kalender",
+  );
+  await expect(additionalServices.getByRole("link", { name: /Container-Shop/ })).toHaveAttribute(
+    "href",
+    "/demo/services/container-shop",
+  );
+  await expect(page.locator(".collection-hero .waste-status-badge")).toHaveCSS(
+    "border-top-width",
+    "0px",
+  );
+  const notices = await page.locator("#hinweise").boundingBox();
+  const address = await page.locator("#adresse").boundingBox();
+  expect(notices).not.toBeNull();
+  expect(address).not.toBeNull();
+  expect(address!.y).toBeGreaterThan(notices!.y + notices!.height - 4);
 });
 
 test("aktualisiert eine gespeicherte Demo-Adresse auf den aktuellen Aachen-Datensatz", async ({
@@ -83,11 +106,32 @@ test("durchsucht das Abfall-ABC auf einer direkt verlinkbaren Seite", async ({ p
   await expect(page.getByText("Nicht in den Restabfall werfen.")).toBeVisible();
 });
 
+test("erklärt einen fehlenden Begriff und bietet eine bewusste Redaktionsmeldung an", async ({
+  page,
+}) => {
+  await page.goto("/demo/abfall-abc");
+
+  await page.getByLabel("Gegenstand", { exact: true }).fill("Quantenkomposter");
+  await page.getByRole("button", { name: "Suchen" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Kein Eintrag für „Quantenkomposter“" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Bitte entsorgen Sie den Gegenstand nicht auf Verdacht/),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Begriff an die Redaktion melden" })).toHaveAttribute(
+    "href",
+    /mailto:.*Quantenkomposter/,
+  );
+});
+
 test("ordnet im SortierKompass synthetische Beispielfotos kommunalen Regeln zu", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/demo");
-  await expect(page.getByRole("link", { name: /SortierKompass testen/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /SortierKompass/ })).toHaveAttribute(
     "href",
     "/demo/services/sortierkompass",
   );
@@ -99,23 +143,27 @@ test("ordnet im SortierKompass synthetische Beispielfotos kommunalen Regeln zu",
     "aria-pressed",
     "true",
   );
+  const samplePhoto = await sorter.locator(".sorting-stage__photo").boundingBox();
+  expect(samplePhoto).not.toBeNull();
+  expect(samplePhoto!.height).toBeLessThanOrEqual(170);
+  await expect(sorter.getByRole("button", { name: "Beispielfoto prüfen" })).toBeInViewport();
   await sorter.getByRole("button", { name: "Beispielfoto prüfen" }).click();
   await expect(sorter.getByText("Beispiel zugeordnet")).toBeVisible();
   await expect(sorter.getByRole("heading", { name: "Elektrogeräte" })).toBeVisible();
   await expect(sorter.getByText(/Am Recyclinghof oder über die Rücknahme/)).toBeVisible();
 
-  await sorter.getByRole("button", { name: /Batterien AA-Zellen/ }).click();
+  await sorter.getByRole("button", { name: "Batterien", exact: true }).click();
   await sorter.getByRole("button", { name: "Beispielfoto prüfen" }).click();
   await expect(sorter.getByRole("heading", { name: "Batterien" })).toBeVisible();
   await expect(sorter.getByText("Nicht in den Restabfall werfen.")).toBeVisible();
 });
 
-test("verteilt die vier digitalen Services auf eigene Seiten", async ({ page }) => {
+test("verteilt die fünf digitalen Services auf eigene Seiten", async ({ page }) => {
   await page.goto("/demo/services");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Services");
   await expect(page.getByText("Anliegen direkt erledigen")).toHaveCount(0);
-  await expect(page.locator(".service-grid a")).toHaveCount(4);
+  await expect(page.locator(".service-grid a")).toHaveCount(5);
   const serviceGrid = page.locator(".service-grid");
   await expect(serviceGrid.getByRole("link", { name: /SortierKompass/ })).toHaveAttribute(
     "href",
@@ -133,7 +181,52 @@ test("verteilt die vier digitalen Services auf eigene Seiten", async ({ page }) 
     "href",
     "/demo/services/recyclinghof-24-7",
   );
+  await expect(serviceGrid.getByRole("link", { name: /Container-Shop/ })).toHaveAttribute(
+    "href",
+    "/demo/services/container-shop",
+  );
   await expect(page.locator("#sortierkompass, #meldung, #sperrmuell, #nachtzugang")).toHaveCount(0);
+});
+
+test("zeigt den Container-Shop als ehrliche, klickbare Pilot-Vorschau", async ({ page }) => {
+  await page.goto("/demo/services/container-shop");
+
+  await expect(
+    page.getByRole("heading", { name: "Container passend zum Projekt finden" }),
+  ).toBeVisible();
+  await expect(page.locator(".container-option")).toHaveCount(3);
+  await expect(page.locator(".container-shop__intro .waste-status-badge")).toHaveCSS(
+    "border-top-width",
+    "0px",
+  );
+  await expect(page.getByText("Noch keine Bestellung und keine Preiszusage")).toBeVisible();
+  await expect(page.getByRole("button", { name: /bestellen/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Entsorgungsweg prüfen" })).toHaveAttribute(
+    "href",
+    "/demo/abfall-abc",
+  );
+});
+
+test("verwendet auf allen Service-Seiten die helle Servicefläche ohne redundanten Rücksprung", async ({
+  page,
+}) => {
+  await page.goto("/demo/services/sortierkompass");
+  await expect(page.getByRole("link", { name: "Alle Services" })).toHaveCount(0);
+  await expect(page.getByText("3 Demo-Bilder")).toBeVisible();
+  const sortingBackground = await page
+    .locator("#sortierkompass")
+    .evaluate((element) => getComputedStyle(element).backgroundImage);
+
+  await page.goto("/demo/services/maengel/new");
+  await expect(page.getByRole("link", { name: "Alle Services" })).toHaveCount(0);
+  await expect(page.locator("#meldung")).toHaveCSS("background-image", sortingBackground);
+
+  await page.goto("/demo/services/sperrmuell/new");
+  await expect(page.locator("#sperrmuell")).toHaveCSS("background-image", sortingBackground);
+
+  await page.goto("/demo/services/recyclinghof-24-7");
+  await expect(page.locator("#nachtzugang")).toHaveCSS("background-image", sortingBackground);
+  await expect(page.locator("#nachtzufahrt")).toHaveCSS("color", "rgb(23, 49, 59)");
 });
 
 test("legt eine synthetische Reklamation an und ruft ihren Status ab", async ({ page }) => {
@@ -151,6 +244,23 @@ test("legt eine synthetische Reklamation an und ruft ihren Status ab", async ({ 
   await expect(page.getByRole("heading", { name: /Ihr Vorgang: DEMO-/ })).toBeVisible();
   await page.getByRole("button", { name: "Status abrufen" }).click();
   await expect(page.getByText("Meldung eingegangen")).toBeVisible();
+});
+
+test("zeigt eine Sperrmüllbestellung unmittelbar mit Termin und Referenz an", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/demo/services/sperrmuell/new");
+
+  await page.getByLabel(/isolierten Demo-Umgebung/).check();
+  await page.getByRole("button", { name: "Verbindlich im Demo-System bestellen" }).click();
+
+  const confirmation = page.locator("#case-confirmation");
+  await expect(confirmation).toBeInViewport();
+  await expect(confirmation.getByText("Erfolgreich übermittelt")).toBeVisible();
+  await expect(confirmation.getByRole("heading", { name: /Ihr Vorgang: DEMO-/ })).toBeVisible();
+  await expect(confirmation.getByText(/Elektrogroßgerät.*07:00–12:00/)).toBeVisible();
+  await expect(
+    confirmation.getByRole("button", { name: "Weitere Abholung bestellen" }),
+  ).toBeVisible();
 });
 
 test("simuliert den 24-7-Zugang vom Antrag bis zur geschlossenen Ausfahrt", async ({ page }) => {
@@ -171,6 +281,8 @@ test("simuliert den 24-7-Zugang vom Antrag bis zur geschlossenen Ausfahrt", asyn
 
   await expect(showcase.getByText("DEMO-TV-22", { exact: true })).toBeVisible();
   await expect(showcase.getByText("Zugang erteilt", { exact: true })).toBeVisible();
+  await expect(showcase.locator(".journey-action")).toBeInViewport();
+  await expect(showcase.locator(".journey-live-status")).toBeInViewport();
   const reference = (await showcase.locator(".gate-message").innerText()).match(
     /DEMO-Z-[A-F0-9]{12}/,
   )?.[0];
@@ -246,6 +358,15 @@ test("@visual bleibt bei 320 Pixeln ohne horizontalen Überlauf bedienbar", asyn
     scrollWidth: document.documentElement.scrollWidth,
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+  const sorterLink = page.getByRole("link", { name: /SortierKompass/ });
+  const sorterLinkBox = await sorterLink.boundingBox();
+  const sorterLabelBox = await sorterLink.locator("strong").boundingBox();
+  expect(sorterLinkBox).not.toBeNull();
+  expect(sorterLabelBox).not.toBeNull();
+  expect(sorterLabelBox!.x).toBeGreaterThanOrEqual(sorterLinkBox!.x);
+  expect(sorterLabelBox!.x + sorterLabelBox!.width).toBeLessThanOrEqual(
+    sorterLinkBox!.x + sorterLinkBox!.width,
+  );
   await expect(page.getByRole("navigation", { name: "Mobile Hauptnavigation" })).toBeVisible();
   await expect(page.getByRole("link", { name: "ABC", exact: true })).toBeVisible();
 });
@@ -296,6 +417,11 @@ test("öffnet den optionalen Kalender für das nächste Quartal", async ({ page 
   await expect(page.locator(".calendar-event").first()).toBeVisible();
   await expect(page.locator(".calendar-agenda strong").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Kalenderansicht schließen" })).toBeVisible();
+  const calendar = await page.locator("#quarter-calendar").boundingBox();
+  const individualDates = await page.locator("#kalender .collection-list").boundingBox();
+  expect(calendar).not.toBeNull();
+  expect(individualDates).not.toBeNull();
+  expect(calendar!.y).toBeLessThan(individualDates!.y);
 });
 
 test("speichert die Abfallartenfilter für den Kalender lokal", async ({ page }) => {
@@ -347,8 +473,8 @@ test("lädt einen neu gepflegten Hinweis sichtbar nach", async ({ page, request 
       title,
       body: "Dieser Hinweis wurde während des Browsertests gepflegt.",
       priority: "info",
-      validFrom: "2026-08-01T00:00:00Z",
-      validUntil: "2026-08-31T23:59:59Z",
+      validFrom: "2020-01-01T00:00:00Z",
+      validUntil: "2099-12-31T23:59:59Z",
     },
   });
   expect(created.ok()).toBeTruthy();
@@ -393,8 +519,8 @@ test("Pflege-Unit hält Entwürfe zurück und protokolliert die Freigabe", async
       title,
       body: "Dieser Hinweis wird erst nach der Sichtprüfung veröffentlicht.",
       priority: "info",
-      validFrom: "2026-08-01T00:00:00Z",
-      validUntil: "2026-08-31T23:59:59Z",
+      validFrom: "2020-01-01T00:00:00Z",
+      validUntil: "2099-12-31T23:59:59Z",
       publicationStatus: "draft",
     },
   });

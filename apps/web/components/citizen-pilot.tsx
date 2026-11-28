@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Icon, StatusBadge } from "@waste/ui";
 import { CLIENT_API_BASE_URL as API } from "../lib/client-api";
 import type { TenantConfig } from "../lib/tenant-config";
+import { ContainerShopShowcase } from "./container-shop-showcase";
 import { RecyclingAccessShowcase } from "./recycling-access-showcase";
 import { SiteHeader } from "./site-header";
 import { WasteSortingShowcase } from "./waste-sorting-showcase";
@@ -42,18 +43,29 @@ export type CitizenView =
   | "sorting"
   | "complaint"
   | "bulk"
-  | "access";
+  | "access"
+  | "containerShop";
 
-type ServiceView = "services" | "sorting" | "complaint" | "bulk" | "access";
+type ServiceView = "services" | "sorting" | "complaint" | "bulk" | "access" | "containerShop";
 
-const serviceViews: ServiceView[] = ["services", "sorting", "complaint", "bulk", "access"];
+const serviceViews: ServiceView[] = [
+  "services",
+  "sorting",
+  "complaint",
+  "bulk",
+  "access",
+  "containerShop",
+];
 
 function isServiceView(view: CitizenView): view is ServiceView {
   return serviceViews.includes(view as ServiceView);
 }
 
 const viewTitles: Record<
-  Exclude<CitizenView, "home" | "services" | "sorting" | "complaint" | "bulk" | "access">,
+  Exclude<
+    CitizenView,
+    "home" | "services" | "sorting" | "complaint" | "bulk" | "access" | "containerShop"
+  >,
   { eyebrow: string; title: string; text: string }
 > = {
   calendar: {
@@ -78,6 +90,7 @@ const servicePageTitles: Record<Exclude<ServiceView, "services">, string> = {
   complaint: "Problem melden",
   bulk: "Sperrmüll bestellen",
   access: "24/7-Zugang zum Recyclinghof",
+  containerShop: "Container-Shop",
 };
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -99,6 +112,12 @@ const statusLabel: Record<string, string> = {
   "in-progress": "In Bearbeitung",
   completed: "Erledigt",
   closed: "Abgeschlossen",
+};
+
+const defectCategoryLabels: Record<string, string> = {
+  "bin-not-emptied": "Tonne nicht geleert",
+  "illegal-dumping": "Wilde Ablagerung",
+  "damaged-bin": "Behälter beschädigt",
 };
 
 function formatDate(value: string) {
@@ -154,9 +173,12 @@ export function CitizenPilot({
   const [selectedSiteId, setSelectedSiteId] = useState<string | null>(null);
   const [guideQuery, setGuideQuery] = useState("");
   const [guide, setGuide] = useState<GuideEntry[]>([]);
+  const [guideSearchCompleted, setGuideSearchCompleted] = useState(false);
+  const [lastGuideQuery, setLastGuideQuery] = useState("");
   const [rules, setRules] = useState<Rule | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [lastCase, setLastCase] = useState<CaseCreated | null>(null);
+  const [lastCaseSummary, setLastCaseSummary] = useState<string | null>(null);
   const [lastNotificationEmail, setLastNotificationEmail] = useState<string | null>(null);
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -237,6 +259,14 @@ export function CitizenPilot({
     return () => window.clearTimeout(timeout);
   }, [tenantKey]);
 
+  useEffect(() => {
+    if (!lastCase || (view !== "complaint" && view !== "bulk")) return;
+    const timeout = window.setTimeout(() => {
+      document.getElementById("case-confirmation")?.scrollIntoView({ block: "start" });
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [lastCase, view]);
+
   const nextCollection = collections[0];
   const wasteTypes = useMemo(
     () => Array.from(new Set(collections.map((item) => item.wasteTypeLabel))),
@@ -245,8 +275,7 @@ export function CitizenPilot({
   const filteredCollections = collections.filter(
     (item) => !excludedWasteTypes.has(item.wasteTypeLabel),
   );
-  const displayedCollections =
-    view === "home" ? filteredCollections.slice(0, 3) : filteredCollections;
+  const displayedCollections = filteredCollections;
   const selectedSite = sites.find((site) => site.id === selectedSiteId) ?? sites[0];
   const mapUrl = selectedSite
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${selectedSite.longitude - 0.018}%2C${selectedSite.latitude - 0.012}%2C${selectedSite.longitude + 0.018}%2C${selectedSite.latitude + 0.012}&layer=mapnik&marker=${selectedSite.latitude}%2C${selectedSite.longitude}`
@@ -293,12 +322,14 @@ export function CitizenPilot({
 
   async function searchGuide(event: FormEvent) {
     event.preventDefault();
+    const query = guideQuery.trim();
     try {
-      setGuide(
-        await request<GuideEntry[]>(
-          `/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(guideQuery)}`,
-        ),
+      const results = await request<GuideEntry[]>(
+        `/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(query)}`,
       );
+      setGuide(results);
+      setLastGuideQuery(query);
+      setGuideSearchCompleted(true);
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -327,6 +358,10 @@ export function CitizenPilot({
         }),
       });
       setLastCase(created);
+      const category = String(data.get("category"));
+      setLastCaseSummary(
+        `${defectCategoryLabels[category] ?? category} · ${String(data.get("address"))}`,
+      );
       const email = String(data.get("email") ?? "").trim();
       setLastNotificationEmail(email || null);
       setMessage(
@@ -362,6 +397,13 @@ export function CitizenPilot({
         }),
       });
       setLastCase(created);
+      const selectedItem = rules?.items.find((item) => item.id === data.get("itemTypeId"));
+      const selectedSlot = slots.find((slot) => slot.id === data.get("slotId"));
+      setLastCaseSummary(
+        `${Number(data.get("quantity"))} × ${selectedItem?.label ?? "Gegenstand"}${
+          selectedSlot ? ` · ${formatDate(selectedSlot.date)}, ${selectedSlot.timeWindow}` : ""
+        }`,
+      );
       setLastNotificationEmail(null);
       setMessage(`Sperrmüllauftrag ${created.reference} wurde angelegt.`);
       form.reset();
@@ -381,6 +423,55 @@ export function CitizenPilot({
     } catch (error) {
       setMessage((error as Error).message);
     }
+  }
+
+  function resetCase() {
+    setLastCase(null);
+    setLastCaseSummary(null);
+    setLastNotificationEmail(null);
+    setCaseDetail(null);
+  }
+
+  function renderCaseConfirmation() {
+    if (!lastCase) return null;
+    return (
+      <Card
+        as="section"
+        className="case-confirmation-inline"
+        id="case-confirmation"
+        aria-live="polite"
+      >
+        <StatusBadge tone="success">Erfolgreich übermittelt</StatusBadge>
+        <p className="eyebrow">Bestätigung</p>
+        <h2>Ihr Vorgang: {lastCase.reference}</h2>
+        {lastCaseSummary && <p className="case-confirmation-inline__summary">{lastCaseSummary}</p>}
+        <p>Bewahren Sie diese Referenz für den geschützten Pilot-Test auf.</p>
+        {lastNotificationEmail && (
+          <p className="mail-confirmation">
+            Die Bestätigung wurde an <strong>{lastNotificationEmail}</strong> versendet.
+          </p>
+        )}
+        <div className="case-confirmation-inline__actions">
+          <button type="button" onClick={() => void loadCase()}>
+            Status abrufen
+          </button>
+          <button className="secondary-button" type="button" onClick={resetCase}>
+            {view === "bulk" ? "Weitere Abholung bestellen" : "Weitere Meldung erfassen"}
+          </button>
+        </div>
+        {caseDetail && (
+          <Card className="case-detail" elevation="flat">
+            <h3>{caseDetail.subject}</h3>
+            <p>{caseDetail.summary}</p>
+            <ol>
+              {caseDetail.events.map((item) => (
+                <li key={item.occurredAt}>{item.publicLabel}</li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </Card>
+    );
   }
 
   return (
@@ -403,14 +494,7 @@ export function CitizenPilot({
           </header>
         )}
         {isServiceView(view) && view !== "services" && (
-          <>
-            <h1 className="visually-hidden">{servicePageTitles[view]}</h1>
-            <nav className="service-back" aria-label="Service-Navigation">
-              <a href={`/${tenantKey}/services`}>
-                <Icon name="chevron-right" /> Alle Services
-              </a>
-            </nav>
-          </>
+          <h1 className="visually-hidden">{servicePageTitles[view]}</h1>
         )}
         {view === "services" && (
           <section className="service-hub home-section" aria-labelledby="services-title">
@@ -450,6 +534,13 @@ export function CitizenPilot({
                   <small>Nachtabgabe mit Tor-Simulation testen</small>
                 </a>
               )}
+              <a href={`/${tenantKey}/services/container-shop`}>
+                <span>
+                  <Icon name="container" />
+                </span>
+                <strong>Container-Shop</strong>
+                <small>Größen vergleichen · Pilot-Vorschau</small>
+              </a>
             </div>
           </section>
         )}
@@ -484,7 +575,11 @@ export function CitizenPilot({
                   <span>
                     <Icon name="camera" />
                   </span>
-                  <strong>SortierKompass testen</strong>
+                  <strong>
+                    Sortier
+                    <wbr />
+                    Kompass
+                  </strong>
                   <small>Beispielfoto prüfen</small>
                 </a>
                 <a href={`/${tenantKey}/services/maengel/new`}>
@@ -498,7 +593,7 @@ export function CitizenPilot({
                   <span>
                     <Icon name="truck" />
                   </span>
-                  <strong>Sperrmüll bestellen</strong>
+                  <strong>Sperrmüll</strong>
                   <small>Termin wählen</small>
                 </a>
                 {config.enabledFeatures.recyclingAccessShowcase && (
@@ -506,80 +601,41 @@ export function CitizenPilot({
                     <span>
                       <Icon name="recycle" />
                     </span>
-                    <strong>24/7-Zugang testen</strong>
+                    <strong>24/7-Zugang</strong>
                     <small>Tor-Simulation starten</small>
                   </a>
                 )}
               </nav>
             </Card>
+            <nav className="home-service-highlights" aria-label="Weitere Angebote">
+              <a className="is-yellow-bag" href={`/${tenantKey}/abfall-abc`}>
+                <span>
+                  <Icon name="bag" />
+                </span>
+                <strong>Gelber Sack</strong>
+                <small>Was gehört hinein?</small>
+                <Icon className="home-service-highlights__arrow" name="chevron-right" />
+              </a>
+              <a className="is-yellow-bin" href={`/${tenantKey}/kalender`}>
+                <span>
+                  <Icon name="bin" />
+                </span>
+                <strong>Gelbe Tonne</strong>
+                <small>Leerungen im Kalender</small>
+                <Icon className="home-service-highlights__arrow" name="chevron-right" />
+              </a>
+              <a className="is-container" href={`/${tenantKey}/services/container-shop`}>
+                <span>
+                  <Icon name="container" />
+                </span>
+                <strong>Container-Shop</strong>
+                <small>Größen vergleichen</small>
+                <Icon className="home-service-highlights__arrow" name="chevron-right" />
+              </a>
+            </nav>
           </section>
         )}
-        {view === "home" && (
-          <section className="home-section" id="adresse">
-            <p className="eyebrow">Adresse</p>
-            <h2 className="section-title">
-              <span>
-                <Icon name="home" />
-              </span>
-              Für welchen Abholort?
-            </h2>
-            <form className="search-form" onSubmit={searchAddresses}>
-              <label>
-                Straße, Hausnummer, Ort oder Postleitzahl
-                <input
-                  value={addressQuery}
-                  onChange={(event) => setAddressQuery(event.target.value)}
-                  placeholder={`z. B. Musterstraße 12 oder ${config.serviceArea.city}`}
-                  minLength={2}
-                  required
-                />
-              </label>
-              <button type="submit">Suchen</button>
-            </form>
-            <p className="search-hint">
-              Aktuelle Testdaten: <strong>{config.serviceArea.city}</strong>. Sie können auch nach „
-              {config.name}“ suchen.
-            </p>
-            {addressSearchCompleted && (
-              <div className="address-results" ref={addressResultsRef} tabIndex={-1}>
-                <div className="address-results__head">
-                  <h3>
-                    {addresses.length ? `${addresses.length} Treffer` : "Keine Adresse gefunden"}
-                  </h3>
-                  <button type="button" onClick={() => setAddressSearchCompleted(false)}>
-                    Schließen
-                  </button>
-                </div>
-                <div className="result-list">
-                  {addresses.map((item) => (
-                    <button
-                      className={
-                        address?.id === item.id ? "result-button is-selected" : "result-button"
-                      }
-                      key={item.id}
-                      onClick={() => {
-                        void loadAddressData(item);
-                        setAddressSearchCompleted(false);
-                        setAddressQuery("");
-                      }}
-                      type="button"
-                    >
-                      <Icon name="map-pin" />
-                      {item.displayLabel}
-                    </button>
-                  ))}
-                </div>
-                {addresses.length === 0 && (
-                  <p>
-                    Für diese Kommune sind momentan nur synthetische Adressen in{" "}
-                    <strong>{config.serviceArea.city}</strong> hinterlegt.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-        {(view === "home" || view === "calendar") && (
+        {view === "calendar" && (
           <section className="home-section" id="kalender">
             <p className="eyebrow">Abfuhrkalender</p>
             <h2 className="section-title">
@@ -588,7 +644,7 @@ export function CitizenPilot({
               </span>
               Die nächsten Termine
             </h2>
-            {view === "calendar" && wasteTypes.length > 0 && (
+            {wasteTypes.length > 0 && (
               <fieldset className="collection-filter">
                 <legend>Abfallarten anzeigen</legend>
                 <div>
@@ -614,23 +670,21 @@ export function CitizenPilot({
                 </div>
               </fieldset>
             )}
-            {view === "calendar" && (
-              <div className="calendar-disclosure calendar-disclosure--first">
-                <button
-                  aria-controls="quarter-calendar"
-                  aria-expanded={calendarOpen}
-                  className="calendar-toggle"
-                  onClick={() => setCalendarOpen((open) => !open)}
-                  type="button"
-                >
-                  <Icon name="calendar" />
-                  {calendarOpen
-                    ? "Kalenderansicht schließen"
-                    : "Kalenderansicht für drei Monate öffnen"}
-                </button>
-                <p>Alle gefilterten Abholungen im nächsten Quartal als Kalender.</p>
-              </div>
-            )}
+            <div className="calendar-disclosure calendar-disclosure--first">
+              <button
+                aria-controls="quarter-calendar"
+                aria-expanded={calendarOpen}
+                className="calendar-toggle"
+                onClick={() => setCalendarOpen((open) => !open)}
+                type="button"
+              >
+                <Icon name="calendar" />
+                {calendarOpen
+                  ? "Kalenderansicht schließen"
+                  : "Kalenderansicht für drei Monate öffnen"}
+              </button>
+              <p>Alle gefilterten Abholungen im nächsten Quartal als Kalender.</p>
+            </div>
             <div className="collection-list">
               {displayedCollections.map((item) => (
                 <Card as="article" className="collection-card" elevation="flat" key={item.id}>
@@ -642,30 +696,6 @@ export function CitizenPilot({
                 </Card>
               ))}
             </div>
-            {view === "home" && (
-              <p className="section-link-row">
-                <a className="button-link button-link--dark" href={`/${tenantKey}/kalender`}>
-                  Alle Termine und Filter öffnen
-                </a>
-              </p>
-            )}
-            {view !== "calendar" && (
-              <div className="calendar-disclosure">
-                <button
-                  aria-controls="quarter-calendar"
-                  aria-expanded={calendarOpen}
-                  className="calendar-toggle"
-                  onClick={() => setCalendarOpen((open) => !open)}
-                  type="button"
-                >
-                  <Icon name="calendar" />
-                  {calendarOpen
-                    ? "Kalenderansicht schließen"
-                    : "Kalenderansicht für drei Monate öffnen"}
-                </button>
-                <p>Optional: alle zukünftigen Abholungen im nächsten Quartal als Kalender.</p>
-              </div>
-            )}
             {calendarOpen && (
               <div className="quarter-calendar" id="quarter-calendar">
                 {calendarMonths().map((month) => (
@@ -759,6 +789,7 @@ export function CitizenPilot({
           </section>
         )}
         {view === "sorting" && <WasteSortingShowcase tenantKey={tenantKey} />}
+        {view === "containerShop" && <ContainerShopShowcase tenantKey={tenantKey} />}
         {(view === "home" || view === "guide") && (
           <section className="home-section split-section" id="abfall-abc">
             <Card as="article" className="guide-card">
@@ -774,7 +805,10 @@ export function CitizenPilot({
                   Gegenstand
                   <input
                     value={guideQuery}
-                    onChange={(event) => setGuideQuery(event.target.value)}
+                    onChange={(event) => {
+                      setGuideQuery(event.target.value);
+                      setGuideSearchCompleted(false);
+                    }}
                     placeholder="z. B. Akku"
                     minLength={2}
                     required
@@ -792,6 +826,31 @@ export function CitizenPilot({
                     <p>{item.notes}</p>
                   </article>
                 ))}
+                {guideSearchCompleted && guide.length === 0 && (
+                  <article className="guide-empty-result" role="status">
+                    <StatusBadge tone="warning">Noch nicht im Abfall-ABC</StatusBadge>
+                    <h3>Kein Eintrag für „{lastGuideQuery}“</h3>
+                    <p>
+                      Für diesen Suchbegriff gibt es in {config.serviceArea.city} noch keine
+                      eindeutige Entsprechung. Bitte entsorgen Sie den Gegenstand nicht auf
+                      Verdacht.
+                    </p>
+                    <a
+                      className="button-link"
+                      href={`mailto:${config.serviceArea.email}?subject=${encodeURIComponent(
+                        `Fehlender Begriff im Abfall-ABC: ${lastGuideQuery}`,
+                      )}&body=${encodeURIComponent(
+                        `Im Abfall-ABC für ${config.serviceArea.city} wurde nach „${lastGuideQuery}“ gesucht, aber kein Eintrag gefunden. Bitte prüfen und gegebenenfalls ergänzen.`,
+                      )}`}
+                    >
+                      <Icon name="megaphone" /> Begriff an die Redaktion melden
+                    </a>
+                    <small>
+                      Erst mit dem Klick wird Ihr E-Mail-Programm geöffnet. Die Suche wird nicht
+                      unbemerkt gespeichert.
+                    </small>
+                  </article>
+                )}
               </div>
             </Card>
             <Card as="article" className="updates-card" id="hinweise">
@@ -831,6 +890,71 @@ export function CitizenPilot({
                 </small>
               )}
             </Card>
+          </section>
+        )}
+        {view === "home" && (
+          <section className="home-section" id="adresse">
+            <p className="eyebrow">Adresse</p>
+            <h2 className="section-title">
+              <span>
+                <Icon name="home" />
+              </span>
+              Für welchen Abholort?
+            </h2>
+            <form className="search-form" onSubmit={searchAddresses}>
+              <label>
+                Straße, Hausnummer, Ort oder Postleitzahl
+                <input
+                  value={addressQuery}
+                  onChange={(event) => setAddressQuery(event.target.value)}
+                  placeholder={`z. B. Musterstraße 12 oder ${config.serviceArea.city}`}
+                  minLength={2}
+                  required
+                />
+              </label>
+              <button type="submit">Suchen</button>
+            </form>
+            <p className="search-hint">
+              Aktuelle Testdaten: <strong>{config.serviceArea.city}</strong>. Sie können auch nach „
+              {config.name}“ suchen.
+            </p>
+            {addressSearchCompleted && (
+              <div className="address-results" ref={addressResultsRef} tabIndex={-1}>
+                <div className="address-results__head">
+                  <h3>
+                    {addresses.length ? `${addresses.length} Treffer` : "Keine Adresse gefunden"}
+                  </h3>
+                  <button type="button" onClick={() => setAddressSearchCompleted(false)}>
+                    Schließen
+                  </button>
+                </div>
+                <div className="result-list">
+                  {addresses.map((item) => (
+                    <button
+                      className={
+                        address?.id === item.id ? "result-button is-selected" : "result-button"
+                      }
+                      key={item.id}
+                      onClick={() => {
+                        void loadAddressData(item);
+                        setAddressSearchCompleted(false);
+                        setAddressQuery("");
+                      }}
+                      type="button"
+                    >
+                      <Icon name="map-pin" />
+                      {item.displayLabel}
+                    </button>
+                  ))}
+                </div>
+                {addresses.length === 0 && (
+                  <p>
+                    Für diese Kommune sind momentan nur synthetische Adressen in{" "}
+                    <strong>{config.serviceArea.city}</strong> hinterlegt.
+                  </p>
+                )}
+              </div>
+            )}
           </section>
         )}
         {view === "sites" && (
@@ -911,132 +1035,131 @@ export function CitizenPilot({
           />
         )}
         {view === "complaint" && (
-          <section className="home-section form-grid" id="meldung">
-            <div>
-              <p className="eyebrow">Reklamation</p>
-              <h2 className="section-title">
-                <span>
-                  <Icon name="warning" />
-                </span>
-                Problem melden
-              </h2>
-              <p>
-                Das Foto wird im Pilot nur ausgewählt und namentlich vermerkt, nicht hochgeladen.
-              </p>
+          <section
+            className="home-section form-grid service-task service-task--complaint"
+            id="meldung"
+          >
+            <div className="service-task__intro">
+              <span className="service-task__visual" aria-hidden="true">
+                <Icon name="warning" />
+              </span>
+              <div>
+                <p className="eyebrow">Reklamation</p>
+                <h2 className="section-title">
+                  <span>
+                    <Icon name="warning" />
+                  </span>
+                  Problem melden
+                </h2>
+                <p>
+                  Das Foto wird im Pilot nur ausgewählt und namentlich vermerkt, nicht hochgeladen.
+                </p>
+              </div>
             </div>
-            <form className="waste-card waste-card--raised pilot-form" onSubmit={submitDefect}>
-              <label>
-                Kategorie
-                <select name="category" required>
-                  <option value="bin-not-emptied">Tonne nicht geleert</option>
-                  <option value="illegal-dumping">Wilde Ablagerung</option>
-                  <option value="damaged-bin">Behälter beschädigt</option>
-                </select>
-              </label>
-              <label>
-                Ort oder Adresse
-                <input name="address" defaultValue={address?.displayLabel} minLength={4} required />
-              </label>
-              <label>
-                Zeitpunkt
-                <input name="occurredAt" type="datetime-local" required />
-              </label>
-              <label>
-                Beschreibung
-                <textarea name="description" minLength={10} maxLength={2000} required />
-              </label>
-              <label>
-                E-Mail (optional)
-                <input name="email" type="email" />
-              </label>
-              <label>
-                Fotos auswählen (max. 3)
-                <input name="attachments" type="file" accept="image/*" multiple />
-              </label>
-              <label className="check">
-                <input name="consent" type="checkbox" required /> Ich stimme der Verarbeitung in der
-                isolierten Demo-Umgebung zu.
-              </label>
-              <button type="submit">Meldung absenden</button>
-            </form>
+            {lastCase ? (
+              renderCaseConfirmation()
+            ) : (
+              <form className="waste-card waste-card--raised pilot-form" onSubmit={submitDefect}>
+                <label>
+                  Kategorie
+                  <select name="category" required>
+                    <option value="bin-not-emptied">Tonne nicht geleert</option>
+                    <option value="illegal-dumping">Wilde Ablagerung</option>
+                    <option value="damaged-bin">Behälter beschädigt</option>
+                  </select>
+                </label>
+                <label>
+                  Ort oder Adresse
+                  <input
+                    name="address"
+                    defaultValue={address?.displayLabel}
+                    minLength={4}
+                    required
+                  />
+                </label>
+                <label>
+                  Zeitpunkt
+                  <input name="occurredAt" type="datetime-local" required />
+                </label>
+                <label>
+                  Beschreibung
+                  <textarea name="description" minLength={10} maxLength={2000} required />
+                </label>
+                <label>
+                  E-Mail (optional)
+                  <input name="email" type="email" />
+                </label>
+                <label>
+                  Fotos auswählen (max. 3)
+                  <input name="attachments" type="file" accept="image/*" multiple />
+                </label>
+                <label className="check">
+                  <input name="consent" type="checkbox" required /> Ich stimme der Verarbeitung in
+                  der isolierten Demo-Umgebung zu.
+                </label>
+                <button type="submit">Meldung absenden</button>
+              </form>
+            )}
           </section>
         )}
         {view === "bulk" && (
-          <section className="home-section form-grid" id="sperrmuell">
-            <div>
-              <p className="eyebrow">Sperrmüll</p>
-              <h2 className="section-title">
-                <span>
-                  <Icon name="truck" />
-                </span>
-                Abholung bestellen
-              </h2>
-              <p>{rules?.preparationInstructions}</p>
+          <section
+            className="home-section form-grid service-task service-task--bulk"
+            id="sperrmuell"
+          >
+            <div className="service-task__intro">
+              <span className="service-task__visual" aria-hidden="true">
+                <Icon name="truck" />
+              </span>
+              <div>
+                <p className="eyebrow">Sperrmüll</p>
+                <h2 className="section-title">
+                  <span>
+                    <Icon name="truck" />
+                  </span>
+                  Abholung bestellen
+                </h2>
+                <p>{rules?.preparationInstructions}</p>
+              </div>
             </div>
-            <form className="waste-card waste-card--raised pilot-form" onSubmit={submitBulk}>
-              <label>
-                Gegenstand
-                <select name="itemTypeId" required>
-                  {rules?.items.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Anzahl
-                <input name="quantity" type="number" min="1" max="10" defaultValue="1" required />
-              </label>
-              <label>
-                Termin
-                <select name="slotId" required>
-                  {slots.map((slot) => (
-                    <option value={slot.id} key={slot.id}>
-                      {formatDate(slot.date)}, {slot.timeWindow} ({slot.remainingCapacity} frei)
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                E-Mail (optional)
-                <input name="email" type="email" />
-              </label>
-              <label className="check">
-                <input name="consent" type="checkbox" required /> Ich stimme der Verarbeitung in der
-                isolierten Demo-Umgebung zu.
-              </label>
-              <button type="submit">Verbindlich im Demo-System bestellen</button>
-            </form>
-          </section>
-        )}
-        {(view === "complaint" || view === "bulk") && lastCase && (
-          <section className="home-section confirmation" id="vorgang">
-            <p className="eyebrow">Bestätigung</p>
-            <h2>Ihr Vorgang: {lastCase.reference}</h2>
-            <p>Bewahren Sie diese Referenz für den geschützten Pilot-Test auf.</p>
-            {lastNotificationEmail && (
-              <p className="mail-confirmation">
-                Die Bestätigung für <strong>{lastNotificationEmail}</strong> finden Sie im{" "}
-                <a href="http://localhost:8025" rel="noreferrer" target="_blank">
-                  lokalen Testpostfach
-                </a>
-                .
-              </p>
-            )}
-            <button type="button" onClick={() => void loadCase()}>
-              Status abrufen
-            </button>
-            {caseDetail && (
-              <Card>
-                <h3>{caseDetail.subject}</h3>
-                <p>{caseDetail.summary}</p>
-                <ol>
-                  {caseDetail.events.map((item) => (
-                    <li key={item.occurredAt}>{item.publicLabel}</li>
-                  ))}
-                </ol>
-              </Card>
+            {lastCase ? (
+              renderCaseConfirmation()
+            ) : (
+              <form className="waste-card waste-card--raised pilot-form" onSubmit={submitBulk}>
+                <label>
+                  Gegenstand
+                  <select name="itemTypeId" required>
+                    {rules?.items.map((item) => (
+                      <option value={item.id} key={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Anzahl
+                  <input name="quantity" type="number" min="1" max="10" defaultValue="1" required />
+                </label>
+                <label>
+                  Termin
+                  <select name="slotId" required>
+                    {slots.map((slot) => (
+                      <option value={slot.id} key={slot.id}>
+                        {formatDate(slot.date)}, {slot.timeWindow} ({slot.remainingCapacity} frei)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  E-Mail (optional)
+                  <input name="email" type="email" />
+                </label>
+                <label className="check">
+                  <input name="consent" type="checkbox" required /> Ich stimme der Verarbeitung in
+                  der isolierten Demo-Umgebung zu.
+                </label>
+                <button type="submit">Verbindlich im Demo-System bestellen</button>
+              </form>
             )}
           </section>
         )}
