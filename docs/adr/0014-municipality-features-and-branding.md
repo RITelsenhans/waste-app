@@ -18,6 +18,8 @@ Web-Routen, Navigation, Startseitenkarten und Datenabrufe berücksichtigen diese
 
 ## Grenzen und Anschluss
 
+Die bereits in der Railway-Vorschau angewandte V12 bleibt unverändert. V13 entfernt ausschließlich die initialen Aachen-Funktionswerte, solange noch keine Kommunenpflege protokolliert ist. Bewusst gespeicherte Einstellungen und Lindenstadt bleiben erhalten. Damit funktionieren frische Installationen und Updates bestehender Vorschauen ohne Eingriff in die Migrationshistorie.
+
 Änderungen erzeugen einen Eintrag im bestehenden Pflegeprotokoll. Dieser nennt Kommune, Zeitpunkt und den gemeinsamen Pilotzugang, speichert jedoch noch keine revisionsfähigen Vorher-/Nachher-Versionen. Mehrstufige Freigabe, Konfigurationsversionen, Rollback und persönliche Rollen bleiben für den produktiven Ausbau offen. Neue Pakete und produktive Daten werden nicht eingeführt.
 
 Tests prüfen getrennte Adressen, API-Sperren unabhängig von der Oberfläche, Rückwärtskompatibilität, Validierung von Farben/Logos/Schaltern, gespeicherte Änderungen und automatisierte Barrierefreiheit auf Desktop und Mobilgerät. Echte Geräte und assistive Technologien benötigen weiterhin eine eigene Abnahme.
