@@ -19,12 +19,22 @@ async function loadTenant(tenant: string): Promise<TenantConfig> {
 export async function TenantViewPage({
   params,
   view,
+  accessSimulation = false,
 }: {
   params: Promise<{ tenant: string }>;
   view: CitizenView;
+  accessSimulation?: boolean;
 }) {
   const { tenant } = await params;
   const config = await loadTenant(tenant);
   if (!isMunicipalityViewEnabled(config.enabledFeatures, view)) notFound();
-  return <CitizenPilot key={tenant} config={config} tenantKey={tenant} view={view} />;
+  return (
+    <CitizenPilot
+      key={tenant}
+      config={config}
+      tenantKey={tenant}
+      view={view}
+      accessSimulation={accessSimulation}
+    />
+  );
 }

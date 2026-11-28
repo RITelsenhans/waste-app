@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, Icon, StatusBadge } from "@waste/ui";
+import { LocalPhotoRecognition } from "./local-photo-recognition";
 import { CLIENT_API_BASE_URL as API } from "../lib/client-api";
 
 type GuideEntry = { id: string; name: string; disposalRoute: string; notes: string };
@@ -45,7 +46,10 @@ export function WasteSortingShowcase({
   features: Record<string, boolean>;
 }) {
   const [selectedId, setSelectedId] = useState<SampleId>("toaster");
-  const [result, setResult] = useState<GuideEntry | null>(null);
+  const [photoMode, setPhotoMode] = useState(false);
+  const requestId = useRef(0);
+  const [recognizedLabel, setRecognizedLabel] = useState<string | null>(null);
+  const [results, setResults] = useState<GuideEntry[]>([]);
   const [state, setState] = useState<"ready" | "analysing" | "complete" | "error">("ready");
   const selected = samples.find((sample) => sample.id === selectedId) ?? samples[1];
 
@@ -57,29 +61,32 @@ export function WasteSortingShowcase({
     });
   }, [state]);
 
-  async function analyse() {
+  async function analyse(query = selected.query, label: string | null = null) {
+    const currentRequest = ++requestId.current;
+    setRecognizedLabel(label);
     setState("analysing");
-    setResult(null);
+    setResults([]);
     try {
       const [response] = await Promise.all([
-        fetch(
-          `${API}/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(selected.query)}`,
-        ),
+        fetch(`${API}/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(query)}`),
         new Promise((resolve) => window.setTimeout(resolve, 700)),
       ]);
       if (!response.ok) throw new Error(`Anfrage fehlgeschlagen (${response.status}).`);
       const entries = (await response.json()) as GuideEntry[];
       if (!entries[0]) throw new Error("Für dieses Beispiel wurde kein Entsorgungsweg gefunden.");
-      setResult(entries[0]);
+      if (currentRequest !== requestId.current) return;
+      setResults(entries);
       setState("complete");
     } catch {
-      setState("error");
+      if (currentRequest === requestId.current) setState("error");
     }
   }
 
   function selectSample(id: SampleId) {
+    ++requestId.current;
     setSelectedId(id);
-    setResult(null);
+    setRecognizedLabel(null);
+    setResults([]);
     setState("ready");
   }
 
@@ -88,7 +95,7 @@ export function WasteSortingShowcase({
       <div className="sorting-showcase__head">
         <div className="sorting-showcase__meta">
           <p className="eyebrow">Neu · Visuelle Entsorgungshilfe</p>
-          <StatusBadge tone="info">3 Demo-Bilder</StatusBadge>
+          <StatusBadge tone="info">Beispiele & lokale Fotoerkennung</StatusBadge>
         </div>
         <h2 className="section-title">
           <span>
@@ -96,52 +103,84 @@ export function WasteSortingShowcase({
           </span>
           SortierKompass
         </h2>
-        <p className="sorting-showcase__lead">
-          Gegenstand ansehen, kommunale Regeln zuordnen und den richtigen Entsorgungsweg sofort
-          verstehen.
-        </p>
+        <p className="sorting-showcase__lead">Foto prüfen und passenden Entsorgungsweg finden.</p>
       </div>
 
       <div className={`sorting-showcase__layout is-${state}`}>
         <div className="sorting-stage">
-          <div
-            className={`sorting-stage__photo sorting-stage__photo--${selected.scene} ${state === "analysing" ? "is-analysing" : ""}`}
-          >
-            <span className="visually-hidden">Synthetisches Beispielfoto: {selected.label}</span>
-            <span className="sorting-stage__camera-label">
-              <Icon name="camera" /> Beispielfoto
-            </span>
-            {state === "analysing" && <span className="sorting-stage__scan" aria-hidden="true" />}
+          <div className="sorting-mode" aria-label="Bildquelle wählen">
             <button
-              className="sorting-stage__action"
-              disabled={state === "analysing"}
-              onClick={() => void analyse()}
               type="button"
+              className="secondary-button"
+              aria-pressed={!photoMode}
+              onClick={() => {
+                setPhotoMode(false);
+                selectSample(selectedId);
+              }}
             >
-              <Icon name="scan" />
-              {state === "analysing" ? "Wird geprüft …" : "Beispielfoto prüfen"}
+              Beispielfotos
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              aria-pressed={photoMode}
+              onClick={() => {
+                setPhotoMode(true);
+                selectSample(selectedId);
+              }}
+            >
+              Eigenes Foto
             </button>
           </div>
-
-          <div aria-label="Synthetisches Beispielfoto auswählen" className="sorting-samples">
-            {samples.map((sample) => (
-              <button
-                aria-pressed={selectedId === sample.id}
-                className={selectedId === sample.id ? "is-selected" : undefined}
-                key={sample.id}
-                onClick={() => selectSample(sample.id)}
-                type="button"
+          {!photoMode && (
+            <>
+              <div
+                className={`sorting-stage__photo sorting-stage__photo--${selected.scene} ${state === "analysing" ? "is-analysing" : ""}`}
               >
-                <span
-                  className={`sorting-samples__thumb sorting-samples__thumb--${sample.scene}`}
-                />
-                <span>
-                  <strong>{sample.label}</strong>
-                  <small>{sample.hint}</small>
+                <span className="visually-hidden">
+                  Synthetisches Beispielfoto: {selected.label}
                 </span>
-              </button>
-            ))}
-          </div>
+                <span className="sorting-stage__camera-label">
+                  <Icon name="camera" /> Beispielfoto
+                </span>
+                {state === "analysing" && (
+                  <span className="sorting-stage__scan" aria-hidden="true" />
+                )}
+                <button
+                  className="sorting-stage__action"
+                  disabled={state === "analysing"}
+                  onClick={() => void analyse()}
+                  type="button"
+                >
+                  <Icon name="scan" />
+                  {state === "analysing" ? "Wird geprüft …" : "Beispielfoto prüfen"}
+                </button>
+              </div>
+
+              <div aria-label="Synthetisches Beispielfoto auswählen" className="sorting-samples">
+                {samples.map((sample) => (
+                  <button
+                    aria-pressed={selectedId === sample.id}
+                    className={selectedId === sample.id ? "is-selected" : undefined}
+                    key={sample.id}
+                    onClick={() => selectSample(sample.id)}
+                    type="button"
+                  >
+                    <span
+                      className={`sorting-samples__thumb sorting-samples__thumb--${sample.scene}`}
+                    />
+                    <span>
+                      <strong>{sample.label}</strong>
+                      <small>{sample.hint}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {photoMode && (
+            <LocalPhotoRecognition onConfirm={(match) => void analyse(match.query, match.label)} />
+          )}
         </div>
 
         <Card as="article" className="sorting-result" id="sorting-result">
@@ -150,39 +189,58 @@ export function WasteSortingShowcase({
             <Icon name={state === "complete" ? "sparkles" : "scan"} />
           </div>
 
-          {state === "complete" && result ? (
+          {state === "complete" && results.length > 0 ? (
             <div className="sorting-result__content" aria-live="polite">
-              <StatusBadge tone="success">Beispiel zugeordnet</StatusBadge>
-              <p className="sorting-result__object">{selected.label}</p>
-              <h3>{result.name}</h3>
-              <div className="sorting-result__route">
-                <small>Empfohlener Entsorgungsweg</small>
-                <strong>{result.disposalRoute}</strong>
-              </div>
-              <p>{result.notes}</p>
+              <StatusBadge tone="success">
+                {recognizedLabel ? "Foto-Vorschlag zugeordnet" : "Beispiel zugeordnet"}
+              </StatusBadge>
+              <p className="sorting-result__object">{recognizedLabel ?? selected.label}</p>
+              {results.length > 1 && (
+                <p>
+                  Mehrere Entsorgungswege passen. Bitte Material und Herkunft anhand der Hinweise
+                  unterscheiden.
+                </p>
+              )}
+              {results.map((result) => (
+                <div key={result.id} className="sorting-guide-option">
+                  <h3>{result.name}</h3>
+                  <div className="sorting-result__route">
+                    <small>Empfohlener Entsorgungsweg</small>
+                    <strong>{result.disposalRoute}</strong>
+                  </div>
+                  <p>{result.notes}</p>
+                </div>
+              ))}
               <div className="sorting-result__actions">
                 {features.sites && (
                   <a className="button-link" href={`/${tenantKey}/standorte`}>
                     <Icon name="map-pin" /> Standort finden
                   </a>
                 )}
-                {selectedId === "toaster" && features.recyclingAccessShowcase && (
-                  <a href={`/${tenantKey}/services/recyclinghof-24-7`}>24/7-Abgabe ansehen →</a>
-                )}
+                {results.some((entry) => /elektro/i.test(entry.name)) &&
+                  features.recyclingAccessShowcase && (
+                    <a href={`/${tenantKey}/services/recyclinghof-24-7`}>24/7-Abgabe ansehen →</a>
+                  )}
               </div>
             </div>
           ) : (
             <div className="sorting-result__empty" aria-live="polite">
               <span className="sorting-result__number">01</span>
               <h3>
-                {state === "analysing" ? "Kommunale Regeln werden geprüft …" : selected.label}
+                {state === "analysing"
+                  ? "Kommunale Regeln werden geprüft …"
+                  : photoMode
+                    ? "Foto lokal erkennen"
+                    : selected.label}
               </h3>
               <p>
                 {state === "error"
                   ? "Der Entsorgungsweg konnte gerade nicht geladen werden. Bitte erneut versuchen."
                   : state === "analysing"
-                    ? "Das Beispielfoto wird mit dem Demo-Abfall-ABC abgeglichen."
-                    : "Wählen Sie ein Beispiel und starten Sie die transparente Demo-Zuordnung."}
+                    ? "Die Auswahl wird mit dem kommunalen Demo-Abfall-ABC abgeglichen."
+                    : photoMode
+                      ? "Wählen Sie ein Foto. Nach Ihrer Bestätigung zeigen wir die passenden kommunalen Hinweise."
+                      : "Wählen Sie ein Beispiel und starten Sie die transparente Demo-Zuordnung."}
               </p>
             </div>
           )}
@@ -192,9 +250,9 @@ export function WasteSortingShowcase({
       <p className="sorting-showcase__disclaimer">
         <Icon name="info" />
         <span>
-          <strong>Transparenter Pilot:</strong> Es werden ausschließlich die drei synthetischen
-          Beispielfotos verwendet. Eigene Fotos und eine produktive KI-Erkennung folgen erst nach
-          Datenschutz-, Modell- und Betriebsfreigabe.
+          Die drei Beispielfotos verwenden feste Demo-Zuordnungen. Eigene Fotos werden lokal
+          ausgewertet und nicht versendet. Vorschläge müssen bestätigt werden; die Entsorgungsregeln
+          stammen aus dem kommunalen Abfall-ABC.
         </span>
       </p>
     </section>

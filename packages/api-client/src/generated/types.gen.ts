@@ -93,6 +93,15 @@ export type ServiceArea = {
   email: string;
 };
 
+/**
+ * Unverbindliche Demo-Bruttopreise in Eurocent. Nur übergebene Werte werden geändert.
+ */
+export type ContainerPrices = {
+  bag?: number;
+  compact?: number;
+  project?: number;
+};
+
 export type TenantConfig = {
   tenantId: string;
   name: string;
@@ -107,6 +116,7 @@ export type TenantConfig = {
   serviceArea: ServiceArea;
   supportContacts: Array<SupportContact>;
   contentVersion: string;
+  containerPrices?: ContainerPrices;
 };
 
 export type MunicipalityCustomizationInput = {
@@ -123,6 +133,7 @@ export type MunicipalityCustomizationInput = {
    */
   logoUrl?:
     "/regio-it-logo.png" | "/municipalities/lindenstadt.svg" | "/municipalities/kommune.svg";
+  containerPrices?: ContainerPrices;
   /**
    * Nur übergebene Schalter werden geändert. Speichern wirkt sofort; deaktivierte öffentliche Endpunkte liefern 404.
    */
@@ -419,6 +430,10 @@ export type BulkWasteOrderItem = {
 export type BulkWasteOrderInput = {
   tenantId: string;
   addressId: string;
+  /**
+   * Abweichender synthetischer Abholort innerhalb der Kommune; ohne Angabe gilt addressId.
+   */
+  pickupAddress?: string | null;
   slotId: string;
   items: Array<BulkWasteOrderItem>;
   contactEmail?: string | null;

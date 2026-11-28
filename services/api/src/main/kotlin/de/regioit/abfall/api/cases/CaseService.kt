@@ -134,6 +134,9 @@ class CaseService(
             throw PilotConflictException("Der ausgewählte Sperrmülltermin ist inzwischen ausgebucht.")
         }
 
+        if (input.pickupAddress != null && input.pickupAddress.trim().length !in 4..240) {
+            throw PilotValidationException("Bitte eine gültige Abholadresse angeben.")
+        }
         val itemSummary =
             input.items.joinToString(", ") { item ->
                 "${item.quantity} × ${rules.getValue(item.itemTypeId).label}"
@@ -143,7 +146,7 @@ class CaseService(
                 tenantId = input.tenantId,
                 caseType = "bulk-waste",
                 subject = "Sperrmüllabholung",
-                summary = itemSummary,
+                summary = itemSummary + (input.pickupAddress?.trim()?.let { " · Abholort: $it" } ?: ""),
             )
         repository.reserveSlot(input.slotId)
         repository.insertCase(case, input.contactEmail)

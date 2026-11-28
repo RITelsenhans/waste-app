@@ -1,3 +1,4 @@
+export { containerCatalog } from "./container-catalog";
 export {
   municipalityFeatures,
   municipalityLogos,

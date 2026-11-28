@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@waste/api-client": "workspace:*",
     "@waste/design-tokens": "workspace:*",
     "@waste/ui": "workspace:*",

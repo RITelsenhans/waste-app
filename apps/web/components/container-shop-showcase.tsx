@@ -1,33 +1,14 @@
+"use client";
+
+import { useState } from "react";
+import { containerCatalog } from "@waste/api-client";
 import { Card, Icon, StatusBadge } from "@waste/ui";
 
-const containerOptions = [
-  {
-    icon: "bag" as const,
-    volume: "1 m³",
-    title: "Projekt-Sack",
-    description: "Für kleine Renovierungen, Gartenarbeiten und wenig Stellfläche.",
-  },
-  {
-    icon: "container" as const,
-    volume: "5 m³",
-    title: "Kompaktcontainer",
-    description: "Für Bad, Keller oder eine überschaubare Haushaltsauflösung.",
-  },
-  {
-    icon: "container" as const,
-    volume: "7 m³",
-    title: "Projektcontainer",
-    description: "Für größere Umbauten und umfangreichere sortierte Mengen.",
-  },
-];
-
-export function ContainerShopShowcase({
-  tenantKey,
-  features,
-}: {
-  tenantKey: string;
-  features: Record<string, boolean>;
-}) {
+export function ContainerShopShowcase({ prices }: { prices: Record<string, number> }) {
+  const [selectedId, setSelectedId] = useState<string>("compact");
+  const selected = containerCatalog.find((item) => item.id === selectedId)!;
+  const euro = (cents: number) =>
+    new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100);
   return (
     <section className="home-section container-shop" id="container-shop">
       <header className="container-shop__intro">
@@ -35,47 +16,63 @@ export function ContainerShopShowcase({
           <span aria-hidden="true">
             <Icon name="container" />
           </span>
-          <div>
-            <p className="eyebrow">Neue Service-Idee</p>
-            <h2>Container passend zum Projekt finden</h2>
-          </div>
+          <h2>Container auswählen</h2>
         </div>
-        <StatusBadge tone="info">Pilot-Vorschau</StatusBadge>
-        <p>
-          Größen vergleichen, den richtigen Entsorgungsweg klären und eine spätere Bestellung gut
-          vorbereitet starten.
-        </p>
+        <StatusBadge tone="info">Beispielpreise · keine Bestellung</StatusBadge>
       </header>
-
-      <div className="container-shop__grid">
-        {containerOptions.map((option) => (
-          <Card as="article" className="container-option" elevation="flat" key={option.title}>
-            <span className="container-option__icon" aria-hidden="true">
-              <Icon name={option.icon} />
-            </span>
-            <strong className="container-option__volume">{option.volume}</strong>
-            <h3>{option.title}</h3>
-            <p>{option.description}</p>
-          </Card>
+      <div className="container-shop__grid" aria-label="Containergrößen">
+        {containerCatalog.map((option) => (
+          <button
+            type="button"
+            className="container-choice"
+            aria-pressed={selectedId === option.id}
+            key={option.id}
+            onClick={() => setSelectedId(option.id)}
+          >
+            <Icon name={option.icon} />
+            <strong>
+              {option.volume} · {option.title}
+            </strong>
+            <span>{option.capacity}</span>
+            <b>{prices[option.id] == null ? "Preis nicht gepflegt" : euro(prices[option.id])}</b>
+          </button>
         ))}
       </div>
-
-      <aside className="container-shop__notice">
-        <Icon name="info" />
-        <div>
-          <strong>Noch keine Bestellung und keine Preiszusage</strong>
-          <p>
-            Für den echten Shop fehlen Betreiber, Abfallarten, Preise, Stellplatzprüfung,
-            Sondernutzung und Zahlungsweg. Diese Ansicht zeigt bewusst nur den nächsten
-            Produktschritt.
-          </p>
-        </div>
-        {features.wasteGuide && (
-          <a className="button-link" href={`/${tenantKey}/abfall-abc`}>
-            Entsorgungsweg prüfen
-          </a>
-        )}
-      </aside>
+      <Card as="article" className="container-detail" aria-live="polite">
+        <h3>
+          {selected.title} · {selected.volume}
+        </h3>
+        <dl>
+          <div>
+            <dt>Maße und Fassungsvermögen</dt>
+            <dd>
+              {selected.dimensions}
+              <br />
+              {selected.capacity}
+            </dd>
+          </div>
+          <div>
+            <dt>Geeignete Materialien</dt>
+            <dd>{selected.materials}</dd>
+          </div>
+          <div>
+            <dt>Nicht enthalten</dt>
+            <dd>{selected.excludes}</dd>
+          </div>
+          <div>
+            <dt>Beispielprojekt</dt>
+            <dd>{selected.example}</dd>
+          </div>
+        </dl>
+        <p>
+          <strong>Demo-Leistungsumfang:</strong> Lieferung, Abholung und 7 Tage Standzeit.
+          Beispiel-Bruttopreis, frei in der Kommunenpflege konfigurierbar.
+        </p>
+      </Card>
+      <p className="container-demo-note">
+        Alle Angaben sind synthetische Beispiele. Reale Annahmebedingungen, Gewichtslimits,
+        Stellplatz und Genehmigung werden vor einer späteren Bestellung geprüft.
+      </p>
     </section>
   );
 }

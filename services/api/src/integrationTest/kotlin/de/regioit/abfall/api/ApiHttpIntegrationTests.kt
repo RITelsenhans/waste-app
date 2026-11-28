@@ -439,25 +439,43 @@ class ApiHttpIntegrationTests {
                 jsonPath("$[0].remainingCapacity") { value(7) }
             }
 
-        mockMvc
-            .post("/v1/bulk-waste/orders") {
-                header("Idempotency-Key", "integration-bulk-0001")
-                contentType = MediaType.APPLICATION_JSON
-                content =
-                    """
-                    {
-                      "tenantId": "demo",
-                      "addressId": "demo-musterstrasse-12",
-                      "slotId": "slot-2026-08-18-am",
-                      "items": [{"itemTypeId":"furniture","quantity":2}],
-                      "contactEmail": null,
-                      "consent": true
-                    }
-                    """.trimIndent()
-            }.andExpect {
-                status { isCreated() }
-                jsonPath("$.status") { value("received") }
-            }
+        val created =
+            mockMvc
+                .post("/v1/bulk-waste/orders") {
+                    header("Idempotency-Key", "integration-bulk-0001")
+                    contentType = MediaType.APPLICATION_JSON
+                    content =
+                        """
+                        {
+                          "tenantId": "demo",
+                          "addressId": "demo-musterstrasse-12",
+                          "slotId": "slot-2026-08-18-am",
+                          "pickupAddress": "  Beispielweg 42, 52062 Aachen  ",
+                          "items": [{"itemTypeId":"furniture","quantity":2}],
+                          "contactEmail": null,
+                          "consent": true
+                        }
+                        """.trimIndent()
+                }.andExpect {
+                    status { isCreated() }
+                    jsonPath("$.status") { value("received") }
+                }.andReturn()
+                .response.contentAsString
+        val reference = objectMapper.readTree(created).get("reference").asText()
+        val accessToken = objectMapper.readTree(created).get("accessToken").asText()
+        assertEquals(
+            "Beispielweg 42, 52062 Aachen",
+            jdbc
+                .sql(
+                    "select b.pickup_address from bulk_waste_order b join case_record c on c.id = b.case_id where c.public_reference = :reference",
+                ).param("reference", reference)
+                .query(String::class.java)
+                .single(),
+        )
+        mockMvc.get("/v1/cases/$reference") { param("accessToken", accessToken) }.andExpect {
+            status { isOk() }
+            jsonPath("$.summary") { value(org.hamcrest.Matchers.containsString("Beispielweg 42, 52062 Aachen")) }
+        }
     }
 
     @Test

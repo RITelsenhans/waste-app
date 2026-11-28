@@ -158,10 +158,12 @@ export function CitizenPilot({
   config,
   tenantKey,
   view = "home",
+  accessSimulation = false,
 }: {
   config: TenantConfig;
   tenantKey: string;
   view?: CitizenView;
+  accessSimulation?: boolean;
 }) {
   const features = config.enabledFeatures;
   const [addressQuery, setAddressQuery] = useState("");
@@ -174,6 +176,10 @@ export function CitizenPilot({
   const [sites, setSites] = useState<Site[]>([]);
   const [selectedSiteId, setSelectedSiteId] = useState<string | null>(null);
   const [guideQuery, setGuideQuery] = useState("");
+  const [guideHumor, setGuideHumor] = useState(false);
+  const [onlyPackaging, setOnlyPackaging] = useState(false);
+  const [defectCategory, setDefectCategory] = useState("bin-not-emptied");
+  const [defectDescription, setDefectDescription] = useState("");
   const [guide, setGuide] = useState<GuideEntry[]>([]);
   const [guideSearchCompleted, setGuideSearchCompleted] = useState(false);
   const [lastGuideQuery, setLastGuideQuery] = useState("");
@@ -183,9 +189,10 @@ export function CitizenPilot({
   const [lastCaseSummary, setLastCaseSummary] = useState<string | null>(null);
   const [lastNotificationEmail, setLastNotificationEmail] = useState<string | null>(null);
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+
   const [excludedWasteTypes, setExcludedWasteTypes] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("Demo-Daten werden geladen …");
+  const guideRequestId = useRef(0);
   const addressResultsRef = useRef<HTMLDivElement>(null);
 
   const loadAddressData = useCallback(
@@ -285,7 +292,9 @@ export function CitizenPilot({
     [collections],
   );
   const filteredCollections = collections.filter(
-    (item) => !excludedWasteTypes.has(item.wasteTypeLabel),
+    (item) =>
+      !excludedWasteTypes.has(item.wasteTypeLabel) &&
+      (!onlyPackaging || /gelb|verpackung/i.test(item.wasteTypeLabel)),
   );
   const displayedCollections = filteredCollections;
   const selectedSite = sites.find((site) => site.id === selectedSiteId) ?? sites[0];
@@ -332,20 +341,46 @@ export function CitizenPilot({
     }
   }
 
+  const findGuide = useCallback(
+    async (query: string) => {
+      const requestId = ++guideRequestId.current;
+      const humorous = /^(ehefrau|ehemann|partner|partnerin)$/i.test(query.trim());
+      setGuideHumor(humorous);
+      setLastGuideQuery(query);
+      setGuide([]);
+      setGuideSearchCompleted(humorous);
+      if (humorous) return;
+      try {
+        const entries = await request<GuideEntry[]>(
+          `/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(query)}`,
+        );
+        if (requestId === guideRequestId.current) {
+          setGuide(entries);
+          setGuideSearchCompleted(true);
+        }
+      } catch (error) {
+        if (requestId === guideRequestId.current) setMessage((error as Error).message);
+      }
+    },
+    [tenantKey],
+  );
+
   async function searchGuide(event: FormEvent) {
     event.preventDefault();
-    const query = guideQuery.trim();
-    try {
-      const results = await request<GuideEntry[]>(
-        `/v1/waste-guide/search?tenantId=${tenantKey}&q=${encodeURIComponent(query)}`,
-      );
-      setGuide(results);
-      setLastGuideQuery(query);
-      setGuideSearchCompleted(true);
-    } catch (error) {
-      setMessage((error as Error).message);
-    }
+    await findGuide(guideQuery.trim());
   }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const timer = window.setTimeout(() => {
+      if (view === "guide" && params.get("q")) {
+        setGuideQuery(params.get("q")!);
+        void findGuide(params.get("q")!);
+      }
+      if (view === "calendar") setOnlyPackaging(params.get("abfall") === "verpackungen");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [view, findGuide]);
 
   async function submitDefect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -382,6 +417,8 @@ export function CitizenPilot({
           : `Meldung ${created.reference} wurde angelegt.`,
       );
       form.reset();
+      setDefectCategory("bin-not-emptied");
+      setDefectDescription("");
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -402,6 +439,7 @@ export function CitizenPilot({
         body: JSON.stringify({
           tenantId: tenantKey,
           addressId: address.id,
+          pickupAddress: String(data.get("pickupAddress") ?? "").trim() || null,
           slotId: data.get("slotId"),
           items: [{ itemTypeId: data.get("itemTypeId"), quantity: Number(data.get("quantity")) }],
           contactEmail: data.get("email") || null,
@@ -412,7 +450,7 @@ export function CitizenPilot({
       const selectedItem = rules?.items.find((item) => item.id === data.get("itemTypeId"));
       const selectedSlot = slots.find((slot) => slot.id === data.get("slotId"));
       setLastCaseSummary(
-        `${Number(data.get("quantity"))} × ${selectedItem?.label ?? "Gegenstand"}${
+        `${Number(data.get("quantity"))} × ${selectedItem?.label ?? "Gegenstand"} · ${String(data.get("pickupAddress"))}${
           selectedSlot ? ` · ${formatDate(selectedSlot.date)}, ${selectedSlot.timeWindow}` : ""
         }`,
       );
@@ -500,9 +538,13 @@ export function CitizenPilot({
         </p>
         {view !== "home" && !isServiceView(view) && (
           <header className="page-intro">
-            <p className="eyebrow">{viewTitles[view].eyebrow}</p>
-            <h1>{viewTitles[view].title}</h1>
-            <p>{viewTitles[view].text}</p>
+            <h1>
+              {view === "calendar"
+                ? onlyPackaging
+                  ? "Abholtermine · Gelbe Tonne / Gelber Sack"
+                  : "Abholtermine"
+                : viewTitles[view].title}
+            </h1>
           </header>
         )}
         {isServiceView(view) && view !== "services" && (
@@ -644,7 +686,7 @@ export function CitizenPilot({
             )}
             <nav className="home-service-highlights" aria-label="Weitere Angebote">
               {features.wasteGuide && (
-                <a className="is-yellow-bag" href={`/${tenantKey}/abfall-abc`}>
+                <a className="is-yellow-bag" href={`/${tenantKey}/abfall-abc?q=Gelber%20Sack`}>
                   <span>
                     <Icon name="bag" />
                   </span>
@@ -654,7 +696,7 @@ export function CitizenPilot({
                 </a>
               )}
               {features.calendar && (
-                <a className="is-yellow-bin" href={`/${tenantKey}/kalender`}>
+                <a className="is-yellow-bin" href={`/${tenantKey}/kalender?abfall=verpackungen`}>
                   <span>
                     <Icon name="bin" />
                   </span>
@@ -678,13 +720,24 @@ export function CitizenPilot({
         )}
         {view === "calendar" && (
           <section className="home-section" id="kalender">
-            <p className="eyebrow">Abfuhrkalender</p>
-            <h2 className="section-title">
+            <h2 className="visually-hidden">
               <span>
                 <Icon name="calendar" />
               </span>
               Die nächsten Termine
             </h2>
+            {onlyPackaging && (
+              <p className="packaging-filter-note">
+                Nur Verpackungsabholungen.{" "}
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setOnlyPackaging(false)}
+                >
+                  Alle Abfallarten anzeigen
+                </button>
+              </p>
+            )}
             {wasteTypes.length > 0 && (
               <fieldset className="collection-filter">
                 <legend>Abfallarten anzeigen</legend>
@@ -711,127 +764,97 @@ export function CitizenPilot({
                 </div>
               </fieldset>
             )}
-            <div className="calendar-disclosure calendar-disclosure--first">
-              <button
-                aria-controls="quarter-calendar"
-                aria-expanded={calendarOpen}
-                className="calendar-toggle"
-                onClick={() => setCalendarOpen((open) => !open)}
-                type="button"
-              >
-                <Icon name="calendar" />
-                {calendarOpen
-                  ? "Kalenderansicht schließen"
-                  : "Kalenderansicht für drei Monate öffnen"}
-              </button>
-              <p>Alle gefilterten Abholungen im nächsten Quartal als Kalender.</p>
-            </div>
-            <div className="collection-list">
-              {displayedCollections.map((item) => (
-                <Card as="article" className="collection-card" elevation="flat" key={item.id}>
-                  <p className="collection-card__weekday">{formatDate(item.effectiveDate)}</p>
-                  <h3>{item.wasteTypeLabel}</h3>
-                  <StatusBadge tone={item.status === "moved" ? "warning" : "success"}>
-                    {statusLabel[item.status] ?? item.status}
-                  </StatusBadge>
-                </Card>
+            <div className="quarter-calendar" id="quarter-calendar">
+              {calendarMonths().map((month) => (
+                <section className="calendar-month" key={month.toISOString()}>
+                  <h3>
+                    {new Intl.DateTimeFormat("de-DE", {
+                      month: "long",
+                      year: "numeric",
+                    }).format(month)}
+                  </h3>
+                  <table
+                    className="calendar-grid"
+                    aria-label={month.toLocaleDateString("de-DE", {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  >
+                    <thead>
+                      <tr>
+                        {calendarWeekdays.map((weekday) => (
+                          <th className="calendar-weekday" key={weekday} scope="col">
+                            {weekday}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Array.from(
+                        { length: Math.ceil(calendarDays(month).length / 7) },
+                        (_, week) => (
+                          <tr key={week}>
+                            {Array.from({ length: 7 }, (_, weekday) => {
+                              const day = calendarDays(month)[week * 7 + weekday];
+                              if (day == null)
+                                return <td className="calendar-day is-empty" key={weekday} />;
+                              const dateKey = calendarDateKey(month, day);
+                              const events = filteredCollections.filter(
+                                (item) => item.effectiveDate === dateKey,
+                              );
+                              return (
+                                <td
+                                  className={
+                                    events.length ? "calendar-day has-events" : "calendar-day"
+                                  }
+                                  key={weekday}
+                                  aria-label={`${day}. ${month.toLocaleDateString("de-DE", { month: "long" })}${events.length ? `: ${events.map((item) => item.wasteTypeLabel).join(", ")}` : ": kein Termin"}`}
+                                >
+                                  <span>{day}</span>
+                                  {events.map((item) => (
+                                    <small
+                                      className={`calendar-event is-${item.status}`}
+                                      key={item.id}
+                                      title={item.wasteTypeLabel}
+                                    >
+                                      {(
+                                        {
+                                          Papier: "Papier",
+                                          Leichtverpackungen: "Gelb",
+                                          Restabfall: "Rest",
+                                          Bioabfall: "Bio",
+                                        } as Record<string, string>
+                                      )[item.wasteTypeLabel] ?? item.wasteTypeLabel}
+                                    </small>
+                                  ))}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </section>
               ))}
             </div>
-            {calendarOpen && (
-              <div className="quarter-calendar" id="quarter-calendar">
-                {calendarMonths().map((month) => (
-                  <section className="calendar-month" key={month.toISOString()}>
-                    <h3>
-                      {new Intl.DateTimeFormat("de-DE", {
-                        month: "long",
-                        year: "numeric",
-                      }).format(month)}
-                    </h3>
-                    <div
-                      className="calendar-grid"
-                      role="grid"
-                      aria-label={month.toLocaleDateString("de-DE", {
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    >
-                      {calendarWeekdays.map((weekday) => (
-                        <span className="calendar-weekday" key={weekday} role="columnheader">
-                          {weekday}
-                        </span>
-                      ))}
-                      {calendarDays(month).map((day, index) => {
-                        if (day === null) {
-                          return (
-                            <span
-                              aria-hidden="true"
-                              className="calendar-day is-empty"
-                              key={`empty-${index}`}
-                            />
-                          );
-                        }
-                        const dateKey = calendarDateKey(month, day);
-                        const events = filteredCollections.filter(
-                          (item) => item.effectiveDate === dateKey,
-                        );
-                        return (
-                          <article
-                            aria-label={`${day}. ${month.toLocaleDateString("de-DE", { month: "long" })}${events.length ? `: ${events.map((item) => item.wasteTypeLabel).join(", ")}` : ": kein Termin"}`}
-                            className={events.length ? "calendar-day has-events" : "calendar-day"}
-                            key={dateKey}
-                            role="gridcell"
-                          >
-                            <span>{day}</span>
-                            {events.map((item) => (
-                              <small
-                                className={`calendar-event is-${item.status}`}
-                                key={item.id}
-                                title={item.wasteTypeLabel}
-                              >
-                                {item.wasteTypeLabel}
-                              </small>
-                            ))}
-                          </article>
-                        );
-                      })}
-                    </div>
-                    <ul className="calendar-agenda" aria-label="Termine dieses Monats">
-                      {filteredCollections
-                        .filter((item) => {
-                          const date = new Date(`${item.effectiveDate}T12:00:00`);
-                          return (
-                            date.getFullYear() === month.getFullYear() &&
-                            date.getMonth() === month.getMonth()
-                          );
-                        })
-                        .map((item) => (
-                          <li key={`agenda-${item.id}`}>
-                            <time dateTime={item.effectiveDate}>
-                              {formatDate(item.effectiveDate)}
-                            </time>
-                            <strong>{item.wasteTypeLabel}</strong>
-                            {item.status !== "planned" && (
-                              <small>{statusLabel[item.status] ?? item.status}</small>
-                            )}
-                          </li>
-                        ))}
-                      {filteredCollections.every((item) => {
-                        const date = new Date(`${item.effectiveDate}T12:00:00`);
-                        return (
-                          date.getFullYear() !== month.getFullYear() ||
-                          date.getMonth() !== month.getMonth()
-                        );
-                      }) && <li className="is-empty">Keine Abholung in diesem Monat</li>}
-                    </ul>
-                  </section>
+            <details className="calendar-list-details">
+              <summary>Alle Termine als Liste anzeigen ({displayedCollections.length})</summary>
+              <ul className="calendar-agenda">
+                {displayedCollections.map((item) => (
+                  <li key={item.id}>
+                    <time dateTime={item.effectiveDate}>{formatDate(item.effectiveDate)}</time>
+                    <strong>{item.wasteTypeLabel}</strong>
+                    <small>{statusLabel[item.status] ?? item.status}</small>
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+            </details>
           </section>
         )}
         {view === "sorting" && <WasteSortingShowcase tenantKey={tenantKey} features={features} />}
         {view === "containerShop" && (
-          <ContainerShopShowcase tenantKey={tenantKey} features={features} />
+          <ContainerShopShowcase prices={config.containerPrices ?? {}} />
         )}
         {(view === "home" || view === "guide") && (features.wasteGuide || features.notices) && (
           <section className="home-section split-section" id="abfall-abc">
@@ -860,7 +883,31 @@ export function CitizenPilot({
                   </label>
                   <button type="submit">Suchen</button>
                 </form>
-                <div className="result-stack">
+                <div className="guide-examples" aria-label="Suchbeispiele">
+                  {["Styropor", "Batterien", "Toaster", "Gelber Sack", "Lacke"].map((term) => (
+                    <button
+                      className="secondary-button"
+                      key={term}
+                      type="button"
+                      onClick={() => {
+                        setGuideQuery(term);
+                        void findGuide(term);
+                      }}
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
+                <div className="result-stack" aria-live="polite">
+                  {guideHumor && (
+                    <article>
+                      <h3>Menschen sind kein Abfall 🙂</h3>
+                      <p>
+                        Hier hilft vielleicht ein gemeinsamer Kaffee statt einer Mülltonne. Für
+                        Styropor haben wir dagegen einen Entsorgungsweg.
+                      </p>
+                    </article>
+                  )}
                   {guide.map((item) => (
                     <article key={item.id}>
                       <h3>{item.name}</h3>
@@ -870,7 +917,7 @@ export function CitizenPilot({
                       <p>{item.notes}</p>
                     </article>
                   ))}
-                  {guideSearchCompleted && guide.length === 0 && (
+                  {guideSearchCompleted && !guideHumor && guide.length === 0 && (
                     <article className="guide-empty-result" role="status">
                       <StatusBadge tone="warning">Noch nicht im Abfall-ABC</StatusBadge>
                       <h3>Kein Eintrag für „{lastGuideQuery}“</h3>
@@ -1077,7 +1124,8 @@ export function CitizenPilot({
         )}
         {view === "access" && config.enabledFeatures.recyclingAccessShowcase && (
           <RecyclingAccessShowcase
-            site={sites.find((site) => site.id === "site-north") ?? null}
+            simulation={accessSimulation}
+            site={sites.find((site) => site.id === "site-north") ?? sites[0] ?? null}
             tenantKey={tenantKey}
           />
         )}
@@ -1098,9 +1146,39 @@ export function CitizenPilot({
                   </span>
                   Problem melden
                 </h2>
-                <p>
-                  Das Foto wird im Pilot nur ausgewählt und namentlich vermerkt, nicht hochgeladen.
-                </p>
+                <p>Vorlage auswählen und bei Bedarf ergänzen.</p>
+                <div className="problem-templates" aria-label="Meldungsvorlagen">
+                  {[
+                    {
+                      label: "Abfall auf dem Gehweg",
+                      category: "illegal-dumping",
+                      text: "Auf dem Gehweg liegt abgelagerter Abfall. Bitte prüfen und entfernen.",
+                    },
+                    {
+                      label: "Tonne nicht geleert",
+                      category: "bin-not-emptied",
+                      text: "Meine rechtzeitig bereitgestellte Tonne wurde am vorgesehenen Abholtag nicht geleert.",
+                    },
+                    {
+                      label: "Tonne beschädigt",
+                      category: "damaged-bin",
+                      text: "Meine Abfalltonne ist beschädigt. Bitte den Behälter prüfen und eine Reparatur oder einen Austausch veranlassen.",
+                    },
+                  ].map((example) => (
+                    <button
+                      className="problem-template"
+                      key={example.label}
+                      type="button"
+                      onClick={() => {
+                        setDefectCategory(example.category);
+                        setDefectDescription(example.text);
+                      }}
+                    >
+                      <strong>{example.label}</strong>
+                      <span>{example.text}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             {lastCase ? (
@@ -1109,7 +1187,12 @@ export function CitizenPilot({
               <form className="waste-card waste-card--raised pilot-form" onSubmit={submitDefect}>
                 <label>
                   Kategorie
-                  <select name="category" required>
+                  <select
+                    name="category"
+                    value={defectCategory}
+                    onChange={(event) => setDefectCategory(event.target.value)}
+                    required
+                  >
                     <option value="bin-not-emptied">Tonne nicht geleert</option>
                     <option value="illegal-dumping">Wilde Ablagerung</option>
                     <option value="damaged-bin">Behälter beschädigt</option>
@@ -1130,14 +1213,21 @@ export function CitizenPilot({
                 </label>
                 <label>
                   Beschreibung
-                  <textarea name="description" minLength={10} maxLength={2000} required />
+                  <textarea
+                    name="description"
+                    minLength={10}
+                    maxLength={2000}
+                    value={defectDescription}
+                    onChange={(event) => setDefectDescription(event.target.value)}
+                    required
+                  />
                 </label>
                 <label>
                   E-Mail (optional)
                   <input name="email" type="email" />
                 </label>
                 <label>
-                  Fotos auswählen (max. 3)
+                  Fotos auswählen (max. 3; im Pilot nur Dateinamen)
                   <input name="attachments" type="file" accept="image/*" multiple />
                 </label>
                 <label className="check">
@@ -1173,6 +1263,20 @@ export function CitizenPilot({
               renderCaseConfirmation()
             ) : (
               <form className="waste-card waste-card--raised pilot-form" onSubmit={submitBulk}>
+                <label className="form-full">
+                  Abholadresse
+                  <input
+                    name="pickupAddress"
+                    defaultValue={address?.displayLabel ?? ""}
+                    minLength={4}
+                    maxLength={240}
+                    required
+                  />
+                  <small>
+                    Bei Bedarf mit dem abweichenden Abholort innerhalb der Kommune überschreiben
+                    (Demo).
+                  </small>
+                </label>
                 <label>
                   Gegenstand
                   <select name="itemTypeId" required>
@@ -1215,7 +1319,7 @@ export function CitizenPilot({
         <div className="footer-inner">
           <p>
             <strong>{config.name}</strong>
-            <br />
+            {" · "}
             {config.serviceArea.reportingOffice} · {config.serviceArea.city}
             <br />
             <a href={`tel:${config.serviceArea.phone}`}>{config.serviceArea.phone}</a> ·{" "}

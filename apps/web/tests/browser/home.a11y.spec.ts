@@ -13,6 +13,7 @@ test("@a11y hat keine automatisch erkennbaren WCAG-A/AA-Verstöße", async ({ pa
     "/demo/services/sperrmuell/new",
     "/demo/services/recyclinghof-24-7",
     "/demo/services/container-shop",
+    "/demo/services/recyclinghof-24-7/simulation",
   ]) {
     await page.goto(path);
 

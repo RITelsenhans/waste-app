@@ -117,14 +117,15 @@ class CaseRepository(
         jdbc
             .sql(
                 """
-                insert into bulk_waste_order (case_id, address_id, slot_id, items, consent)
-                values (:caseId, :addressId, :slotId, :items, :consent)
+                insert into bulk_waste_order (case_id, address_id, slot_id, items, consent, pickup_address)
+                values (:caseId, :addressId, :slotId, :items, :consent, :pickupAddress)
                 """.trimIndent(),
             ).param("caseId", caseId)
             .param("addressId", input.addressId)
             .param("slotId", input.slotId)
             .param("items", input.items.joinToString("|") { "${it.itemTypeId}:${it.quantity}" })
             .param("consent", input.consent)
+            .param("pickupAddress", input.pickupAddress?.trim())
             .update()
     }
 

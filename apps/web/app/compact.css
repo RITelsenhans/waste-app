@@ -1,0 +1,726 @@
+/* Task-focused citizen views. Keep text reflow and native scrolling at zoom/mobile sizes. */
+.app-shell h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+}
+.app-shell .header-inner {
+  min-height: 4.5rem;
+  padding-block: 0.35rem;
+}
+.app-shell .page-intro {
+  padding-block: 0.75rem 0.25rem;
+  margin-block: 0;
+}
+.app-shell .page-intro h1 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  margin: 0;
+}
+.app-shell .home-section {
+  padding-block: 1rem;
+  margin-block: 0;
+}
+.app-shell .home-section + .home-section {
+  margin-top: 0;
+}
+.app-shell .home-hero {
+  padding-block: 1rem;
+}
+.app-shell .live-message {
+  margin-block: 0.25rem;
+  padding-block: 0.2rem;
+  min-height: 0;
+  font-size: 0.875rem;
+}
+.app-shell .section-title {
+  margin-block: 0 0.75rem;
+  gap: 0.6rem;
+}
+.app-shell .section-title > span,
+.app-shell .container-shop__title > span {
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-basis: 2.5rem;
+}
+.app-shell .section-title > span .waste-icon,
+.app-shell .container-shop__title .waste-icon {
+  height: 1.4rem;
+  width: 1.4rem;
+}
+.app-shell .waste-card {
+  border-radius: 0.85rem;
+  padding: 1rem;
+}
+.app-shell .collection-hero h1 {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+.app-shell .collection-hero,
+.app-shell .quick-actions {
+  padding: 1.25rem;
+}
+.app-shell .home-service-highlights {
+  margin-top: 1rem;
+  gap: 0.75rem;
+}
+.app-shell .footer-inner {
+  padding-block: 0.75rem;
+}
+.app-shell .site-footer {
+  margin-top: 0;
+}
+.app-shell .site-footer p {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+.app-shell .eyebrow {
+  margin-bottom: 0.35rem;
+}
+.view-calendar .home-section {
+  padding-top: 0.5rem;
+}
+.collection-filter {
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem;
+}
+.collection-filter legend {
+  font-size: 0.85rem;
+}
+.collection-filter > div {
+  gap: 0.5rem 1.25rem;
+}
+.app-shell .quarter-calendar {
+  gap: 0.75rem;
+  margin: 0;
+  align-items: start;
+}
+.app-shell .calendar-month {
+  padding: 0;
+  overflow: hidden;
+}
+.app-shell .calendar-month h3 {
+  padding: 0.6rem;
+  font-size: 1.05rem;
+  margin: 0;
+}
+.app-shell .calendar-grid {
+  gap: 2px;
+  padding: 0.45rem;
+}
+.app-shell .calendar-day {
+  min-height: 3.15rem;
+  padding: 0.2rem;
+  font-size: 0.8rem;
+}
+.app-shell .calendar-event {
+  font-size: 0.65rem;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0.1rem;
+}
+.calendar-list-details,
+.access-log {
+  margin-top: 0.75rem;
+}
+.calendar-list-details summary,
+.access-log summary {
+  cursor: pointer;
+  padding: 0.65rem 0;
+  font-weight: 650;
+  min-height: 2.75rem;
+}
+.calendar-list-details .calendar-agenda {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.packaging-filter-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.guide-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.75rem;
+}
+.guide-examples button {
+  padding: 0.4rem 0.7rem;
+}
+.app-shell .service-task {
+  gap: 1.25rem;
+  align-items: start;
+}
+.app-shell .service-task__intro {
+  gap: 0.75rem;
+}
+.app-shell .service-task__visual {
+  height: 3rem;
+  width: 3rem;
+  min-width: 3rem;
+  margin: 0;
+}
+.app-shell .service-task__visual .waste-icon {
+  height: 1.8rem;
+  width: 1.8rem;
+}
+.app-shell .service-task__intro h2 {
+  font-size: 1.65rem;
+}
+.app-shell .pilot-form {
+  gap: 0.65rem;
+}
+.app-shell .service-task .pilot-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.service-task .pilot-form label:has(textarea),
+.service-task .pilot-form .check,
+.service-task .pilot-form button[type="submit"],
+.service-task .form-full {
+  grid-column: 1 / -1;
+}
+.app-shell .pilot-form textarea {
+  min-height: 5rem;
+}
+.problem-templates {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.problem-template {
+  background: white;
+  color: var(--text-strong);
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.85rem;
+  text-align: left;
+  border: 1px solid var(--border-default);
+  white-space: normal;
+}
+.problem-template span {
+  font-weight: 400;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.problem-template:hover {
+  border-color: var(--tenant-primary);
+}
+.app-shell .container-shop__intro {
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.app-shell .container-shop__title h2 {
+  font-size: 1.65rem;
+}
+.container-choice {
+  background: white;
+  color: var(--text-strong);
+  border: 2px solid var(--border-default);
+  padding: 1rem;
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+  white-space: normal;
+}
+.container-choice[aria-pressed="true"] {
+  border-color: var(--tenant-primary);
+  background: color-mix(in srgb, var(--tenant-primary) 5%, white);
+}
+.container-choice > span {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.container-choice b {
+  font-size: 1.45rem;
+  color: var(--tenant-primary);
+}
+.app-shell .container-detail {
+  margin-top: 0.75rem;
+}
+.container-detail dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-block: 0.75rem;
+}
+.container-detail dt,
+.example-invoice dt {
+  font-weight: 700;
+}
+.container-detail dd,
+.example-invoice dd {
+  margin: 0.2rem 0 0;
+}
+.container-detail p,
+.container-demo-note {
+  margin-block: 0.65rem 0;
+  font-size: 0.875rem;
+}
+.app-shell .sorting-showcase__head {
+  margin-bottom: 0.75rem;
+}
+.app-shell .sorting-showcase__lead {
+  font-size: 1rem;
+}
+.app-shell .sorting-showcase__layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.app-shell .sorting-stage__photo {
+  aspect-ratio: 2 / 1;
+  border-width: 0.2rem;
+  border-radius: 0.85rem;
+}
+.app-shell .sorting-samples {
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.app-shell .sorting-samples button {
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.4rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-shell .sorting-samples__thumb {
+  height: 2rem;
+  width: 2rem;
+}
+.app-shell .sorting-samples strong {
+  font-size: 0.85rem;
+}
+.app-shell .sorting-samples small {
+  font-size: 0.75rem;
+}
+.app-shell .sorting-result {
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .sorting-result h3 {
+  font-size: 1.45rem;
+}
+.app-shell .sorting-result__empty {
+  min-height: 12rem;
+  padding: 1rem 0;
+}
+.app-shell .sorting-result__number {
+  font-size: 2.25rem;
+}
+.app-shell .sorting-result__route {
+  font-size: 1.2rem;
+}
+.app-shell .sorting-showcase__disclaimer {
+  margin-top: 0.75rem;
+  padding: 0.65rem;
+}
+.local-photo {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-default);
+}
+.local-photo label {
+  font-weight: 650;
+}
+.local-photo input {
+  width: 100%;
+  max-width: 100%;
+}
+.local-photo p {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+}
+.local-photo img {
+  width: 100%;
+  height: 11rem;
+  object-fit: contain;
+  background: var(--surface-subtle);
+}
+.local-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.local-photo-result {
+  margin-top: 0.6rem;
+}
+.app-shell .access-showcase__intro {
+  margin-bottom: 0.75rem;
+}
+.app-shell .simulation-disclaimer {
+  padding: 0.45rem 0.75rem;
+  margin-block: 0.5rem;
+  font-size: 0.85rem;
+}
+.app-shell .simulation-disclaimer p {
+  margin: 0;
+}
+.app-shell .access-showcase__grid {
+  gap: 1rem;
+}
+.app-shell .access-request-card .pilot-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.75rem;
+}
+.access-request-card .pilot-form .access-methods,
+.access-request-card .pilot-form .check-label,
+.access-request-card .pilot-form button {
+  grid-column: 1 / -1;
+}
+.app-shell .access-methods {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.app-shell .access-methods label {
+  padding: 0.65rem;
+}
+.app-shell .access-methods label > .waste-icon {
+  display: none;
+}
+.app-shell .access-methods label small {
+  font-size: 0.75rem;
+}
+.app-shell .access-empty-state {
+  min-height: 12rem;
+  padding: 1rem;
+}
+.app-shell .access-pass-details {
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+  padding-block: 0.75rem;
+}
+.app-shell .access-credential {
+  padding: 0.75rem;
+  margin-block: 0.75rem;
+}
+.app-shell .access-credential strong {
+  font-size: 1.65rem;
+  overflow-wrap: anywhere;
+}
+.app-shell .access-pass-note {
+  margin: 0.5rem 0;
+}
+.access-pass-card .button-link {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+}
+.app-shell .access-journey {
+  margin-top: 0.5rem;
+}
+.app-shell .access-journey__head {
+  margin-bottom: 0.5rem;
+}
+.app-shell .access-journey__head p {
+  margin-bottom: 0;
+}
+.app-shell .journey-progress {
+  padding-block: 0.25rem;
+  min-width: 0;
+}
+.app-shell .journey-control {
+  margin-top: 0.65rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.app-shell .journey-control__scene {
+  min-height: 12rem;
+}
+.app-shell .journey-control__panel {
+  padding: 1rem;
+}
+.app-shell .journey-live-status {
+  padding: 0.6rem;
+  margin-top: 0.5rem;
+}
+.app-shell .journey-live-status p {
+  margin: 0;
+}
+.app-shell .access-timeline {
+  margin-top: 0;
+}
+.access-back-link {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding-block: 0.65rem;
+}
+.example-invoice {
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  max-width: min(38rem, calc(100vw - 2rem));
+  max-height: 90dvh;
+  overflow: auto;
+  color: var(--text-strong);
+}
+.example-invoice::backdrop {
+  background: rgb(10 25 40 / 55%);
+}
+.example-invoice h2 {
+  margin-bottom: 0.5rem;
+}
+.example-invoice dl {
+  display: grid;
+  gap: 0.6rem;
+}
+.example-invoice table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+}
+.example-invoice caption {
+  text-align: left;
+  font-weight: 650;
+  margin-bottom: 0.5rem;
+}
+.example-invoice th,
+.example-invoice td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+}
+.example-invoice td {
+  text-align: right;
+  white-space: nowrap;
+}
+.invoice-integration {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--surface-subtle);
+  font-size: 0.9rem;
+}
+@media (max-width: 64rem) {
+  .app-shell .sorting-showcase__layout,
+  .app-shell .service-task {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .sorting-samples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell .access-showcase__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .quarter-calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  .app-shell .quarter-calendar,
+  .calendar-list-details .calendar-agenda,
+  .container-detail dl,
+  .app-shell .container-shop__grid,
+  .app-shell .journey-control {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .service-task .pilot-form,
+  .app-shell .access-request-card .pilot-form,
+  .app-shell .access-methods {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .sorting-samples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .container-shop__intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .sorting-stage__photo {
+    aspect-ratio: 1.6 / 1;
+  }
+  .app-shell .journey-progress__stop small {
+    font-size: 0.75rem;
+  }
+  .app-shell .calendar-day {
+    min-height: 3.5rem;
+  }
+}
+
+/* Remove inherited spacers and square calendar cells; content determines height. */
+.app-shell .site-footer {
+  padding-block: 0.25rem;
+}
+.app-shell .footer-inner {
+  padding-block: 0.5rem;
+}
+.app-shell .pilot-form {
+  padding: 0.75rem;
+  overflow: visible;
+}
+.app-shell .access-request-card .pilot-form {
+  padding: 0.35rem 0 0;
+}
+.app-shell .access-showcase__grid {
+  margin-top: 0.75rem;
+}
+.app-shell .access-methods label {
+  min-height: 4.5rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.app-shell .access-methods label strong {
+  font-size: 0.9rem;
+}
+.app-shell .access-methods label small {
+  line-height: 1.3;
+}
+.app-shell .access-request-card h3 {
+  margin-bottom: 0.5rem;
+}
+.app-shell .access-request-card .check-label {
+  padding: 0.5rem;
+  font-size: 0.9rem;
+}
+.app-shell .access-request-card .pilot-form button {
+  min-height: 2.75rem;
+  padding-block: 0.65rem;
+}
+.app-shell .access-request-card .pilot-form label > small {
+  font-size: 0.75rem;
+}
+.app-shell.view-calendar #kalender > .quarter-calendar {
+  order: 0;
+}
+.app-shell .calendar-list-details {
+  order: 1;
+}
+.app-shell .collection-filter {
+  margin: 0 0 0.6rem;
+  padding: 0.2rem 0.65rem;
+}
+.app-shell .calendar-day {
+  aspect-ratio: auto;
+  min-height: 2.8rem;
+  overflow: visible;
+}
+.app-shell .calendar-event {
+  font-size: 0.7rem;
+  overflow: visible;
+  text-overflow: clip;
+}
+.app-shell.view-sorting #sortierkompass {
+  padding-block: 0.75rem;
+}
+.sorting-mode {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.sorting-mode button[aria-pressed="true"] {
+  border-color: var(--tenant-primary);
+  background: white;
+  color: var(--tenant-primary);
+}
+.app-shell .sorting-samples small {
+  white-space: normal;
+  overflow: visible;
+}
+.app-shell .local-photo {
+  margin-top: 0;
+}
+.sorting-guide-option + .sorting-guide-option {
+  border-top: 1px solid var(--border-default);
+  padding-top: 0.75rem;
+}
+
+.app-shell .sorting-stage__photo {
+  width: 100%;
+  aspect-ratio: auto;
+}
+.app-shell .access-request-card .pilot-form {
+  align-items: start;
+}
+.app-shell .access-methods label small {
+  margin-top: 0.15rem;
+}
+
+.app-shell .calendar-grid {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+}
+.app-shell .calendar-day {
+  display: table-cell;
+  vertical-align: top;
+  height: 2.8rem;
+}
+.app-shell .access-request-card .pilot-form {
+  gap: 0.35rem 0.75rem;
+}
+.app-shell .access-methods label {
+  min-height: 4rem;
+  padding: 0.45rem;
+}
+.app-shell .access-showcase--request {
+  padding-block: 0.65rem;
+}
+@media (max-width: 40rem) {
+  .app-shell .calendar-day {
+    height: 3.5rem;
+  }
+}
+
+.app-shell .access-journey__head h3 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+.app-shell .journey-scroll {
+  margin-top: 0.5rem;
+  padding: 0.25rem;
+}
+.app-shell .journey-progress {
+  margin-bottom: 0.25rem;
+}
+.app-shell .journey-progress__stop > span {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.app-shell .journey-progress__track {
+  top: 1.2rem;
+}
+.app-shell .journey-control__panel {
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+.app-shell .journey-control__panel h4 {
+  font-size: 1.25rem;
+}
+.app-shell .journey-control .journey-action {
+  min-height: 2.75rem;
+}
+.app-shell .journey-live-status {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.app-shell .journey-live-status > span {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+@media (min-width: 64.01rem) {
+  .app-shell .access-showcase--simulation .access-showcase__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    max-width: none;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+  .app-shell .access-showcase--simulation .section-title {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .app-shell .access-showcase--simulation .access-back-link {
+    grid-area: 1 / 2;
+  }
+  .app-shell .access-showcase--simulation .simulation-disclaimer {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+
+@media (min-width: 40.01rem) {
+  .app-shell .sorting-stage__photo {
+    height: clamp(11rem, 24vh, 13rem);
+  }
+}

@@ -11,6 +11,7 @@ import {
   verifyDemoSession,
 } from "../lib/demo-auth";
 import "./styles.css";
+import "./compact.css";
 
 export const metadata: Metadata = {
   title: {
