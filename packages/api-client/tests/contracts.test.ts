@@ -158,3 +158,30 @@ describe("mobile address overview facade", () => {
     );
   });
 });
+
+describe("municipality-scoped mobile reads", () => {
+  it("does not request collections when the municipality disables its calendar", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json([
+        {
+          id: "lindenstadt-lindenweg-1",
+          tenantId: "lindenstadt",
+          street: "Lindenweg",
+          houseNumber: "1",
+          postalCode: "00000",
+          city: "Lindenstadt",
+          displayLabel: "Lindenweg 1",
+        },
+      ]),
+    );
+    const result = await getAddressOverview("Lindenweg", "lindenstadt", {
+      fetcher,
+      includeCollections: false,
+    });
+    expect(result.collections).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(new URL((fetcher.mock.calls[0][0] as Request).url).searchParams.get("tenantId")).toBe(
+      "lindenstadt",
+    );
+  });
+});

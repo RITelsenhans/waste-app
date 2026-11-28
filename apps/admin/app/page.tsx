@@ -84,21 +84,37 @@ export default function AdminPage() {
     void adminRequest<Municipality[]>("/v1/tenants")
       .then((items) => {
         setMunicipalities(items);
-        setTenantId((current) => current || items[0]?.tenantId || "");
+        setTenantId(
+          (current) =>
+            current ||
+            items.find((item) => item.tenantId === "demo")?.tenantId ||
+            items[0]?.tenantId ||
+            "",
+        );
       })
       .catch((error: Error) => setMessage(error.message));
   }, []);
 
   useEffect(() => {
     if (!tenantId || !selectedMunicipality) return;
+    let active = true;
     void Promise.all([
       adminRequest<Case[]>(`/v1/admin/cases?tenantId=${encodeURIComponent(tenantId)}`).then(
-        setCases,
+        (items) => {
+          if (active) setCases(items);
+        },
       ),
       adminRequest<Address[]>(
         `/v1/addresses/search?tenantId=${encodeURIComponent(tenantId)}&q=${encodeURIComponent(selectedMunicipality.city)}`,
-      ).then(setAddresses),
-    ]).catch((error: Error) => setMessage(error.message));
+      ).then((items) => {
+        if (active) setAddresses(items);
+      }),
+    ]).catch((error: Error) => {
+      if (active) setMessage(error.message);
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedMunicipality, tenantId]);
 
   async function submit(path: string, payload: object, form: HTMLFormElement) {
@@ -304,7 +320,12 @@ export default function AdminPage() {
       </section>
       {workspace === "create" && (
         <div className="form-grid">
-          <form className="waste-card waste-card--raised" id="termine" onSubmit={collection}>
+          <form
+            key={`termine-${tenantId}`}
+            className="waste-card waste-card--raised"
+            id="termine"
+            onSubmit={collection}
+          >
             <h2>
               <span className="form-icon">
                 <Icon name="calendar" />
@@ -350,7 +371,12 @@ export default function AdminPage() {
             <PublicationSelect />
             <button>Termin speichern</button>
           </form>
-          <form className="waste-card waste-card--raised" id="abc" onSubmit={guide}>
+          <form
+            key={`abc-${tenantId}`}
+            className="waste-card waste-card--raised"
+            id="abc"
+            onSubmit={guide}
+          >
             <h2>
               <span className="form-icon">
                 <Icon name="recycle" />
@@ -380,7 +406,12 @@ export default function AdminPage() {
             <PublicationSelect />
             <button>ABC-Eintrag speichern</button>
           </form>
-          <form className="waste-card waste-card--raised" id="orte" onSubmit={site}>
+          <form
+            key={`orte-${tenantId}`}
+            className="waste-card waste-card--raised"
+            id="orte"
+            onSubmit={site}
+          >
             <h2>
               <span className="form-icon">
                 <Icon name="map-pin" />
@@ -435,7 +466,12 @@ export default function AdminPage() {
             <PublicationSelect />
             <button>Standort speichern</button>
           </form>
-          <form className="waste-card waste-card--raised" id="hinweise" onSubmit={notice}>
+          <form
+            key={`hinweise-${tenantId}`}
+            className="waste-card waste-card--raised"
+            id="hinweise"
+            onSubmit={notice}
+          >
             <h2>
               <span className="form-icon">
                 <Icon name="megaphone" />
@@ -496,7 +532,18 @@ export default function AdminPage() {
       )}
       {workspace === "audit" && tenantId && <ContentAudit key={tenantId} tenantId={tenantId} />}
       {workspace === "municipality" && tenantId && (
-        <MunicipalityCustomization key={tenantId} onMessage={setMessage} tenantId={tenantId} />
+        <MunicipalityCustomization
+          key={tenantId}
+          onMessage={setMessage}
+          tenantId={tenantId}
+          onSaved={(updated) =>
+            setMunicipalities((items) =>
+              items.map((item) =>
+                item.tenantId === updated.tenantId ? { ...item, ...updated } : item,
+              ),
+            )
+          }
+        />
       )}
       {workspace === "cases" && (
         <section id="vorgaenge">

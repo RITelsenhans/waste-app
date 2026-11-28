@@ -27,6 +27,8 @@ data class MunicipalityCustomizationInput(
     @field:Email @field:NotBlank val email: String,
     @field:Pattern(regexp = "^#[0-9A-Fa-f]{6}$") val primaryColor: String,
     @field:Pattern(regexp = "^#[0-9A-Fa-f]{6}$") val infoColor: String,
+    val logoUrl: String? = null,
+    val enabledFeatures: Map<String, Boolean>? = null,
 )
 
 data class MunicipalityCustomization(
@@ -39,6 +41,8 @@ data class MunicipalityCustomization(
     val email: String,
     val primaryColor: String,
     val infoColor: String,
+    val logoUrl: String? = null,
+    val enabledFeatures: Map<String, Boolean> = emptyMap(),
 )
 
 data class MunicipalitySummary(
@@ -67,7 +71,7 @@ class TenantCustomizationRepository(
             .sql(
                 """
                 select tenant_id, name, short_name, city, reporting_office, phone, email,
-                       primary_color, info_color
+                       primary_color, info_color, logo_url
                 from municipality_customization where tenant_id = :tenantId
                 """.trimIndent(),
             ).param("tenantId", tenantId)
@@ -82,9 +86,19 @@ class TenantCustomizationRepository(
                     email = row.getString("email"),
                     primaryColor = row.getString("primary_color"),
                     infoColor = row.getString("info_color"),
+                    logoUrl = row.getString("logo_url"),
                 )
             }.optional()
             .orElse(null)
+            ?.let { it.copy(enabledFeatures = features(tenantId)) }
+
+    private fun features(tenantId: String): Map<String, Boolean> =
+        jdbc
+            .sql("select feature_key, enabled from municipality_feature where tenant_id = :tenantId")
+            .param("tenantId", tenantId)
+            .query { row, _ -> row.getString("feature_key") to row.getBoolean("enabled") }
+            .list()
+            .toMap()
 
     override fun update(
         tenantId: String,
@@ -98,6 +112,7 @@ class TenantCustomizationRepository(
                     set name = :name, short_name = :shortName, city = :city,
                         reporting_office = :reportingOffice, phone = :phone, email = :email,
                         primary_color = :primaryColor, info_color = :infoColor,
+                        logo_url = coalesce(:logoUrl, logo_url),
                         updated_at = current_timestamp
                     where tenant_id = :tenantId
                     """.trimIndent(),
@@ -110,8 +125,35 @@ class TenantCustomizationRepository(
                 .param("email", input.email.trim())
                 .param("primaryColor", input.primaryColor.uppercase())
                 .param("infoColor", input.infoColor.uppercase())
+                .param("logoUrl", input.logoUrl)
                 .update()
         if (changed == 0) throw PilotNotFoundException("Die Kommune '$tenantId' ist nicht vorhanden.")
+        input.enabledFeatures?.forEach { (key, enabled) ->
+            val updated =
+                jdbc
+                    .sql("update municipality_feature set enabled = :enabled where tenant_id = :tenantId and feature_key = :key")
+                    .param("enabled", enabled)
+                    .param("tenantId", tenantId)
+                    .param("key", key)
+                    .update()
+            if (updated == 0) {
+                jdbc
+                    .sql("insert into municipality_feature (tenant_id, feature_key, enabled) values (:tenantId, :key, :enabled)")
+                    .param("tenantId", tenantId)
+                    .param("key", key)
+                    .param("enabled", enabled)
+                    .update()
+            }
+        }
+        jdbc
+            .sql(
+                """
+                insert into content_audit_event (id, tenant_id, content_type, content_id, action, publication_status, actor_label, occurred_at)
+                values (:id, :tenantId, 'municipality', :tenantId, 'updated', 'published', 'Geschützte Pilotpflege', current_timestamp)
+                """.trimIndent(),
+            ).param("id", "audit-${java.util.UUID.randomUUID()}")
+            .param("tenantId", tenantId)
+            .update()
         return requireNotNull(find(tenantId))
     }
 }
@@ -134,7 +176,41 @@ class TenantConfigService(
                 )
             }.sortedBy(MunicipalitySummary::name)
 
-    fun customization(tenantKey: String): MunicipalityCustomization = repository.find(tenantKey) ?: throw TenantNotFoundException()
+    fun customization(tenantKey: String): MunicipalityCustomization {
+        val config = config(tenantKey)
+        val custom = repository.find(tenantKey) ?: throw TenantNotFoundException()
+        return custom.copy(
+            logoUrl = config.branding.logoUrl,
+            enabledFeatures =
+                config.enabledFeatures.filterKeys {
+                    it in
+                        configurableFeatures
+                },
+        )
+    }
+
+    fun requireFeature(
+        tenantKey: String,
+        feature: String,
+    ) {
+        if (config(tenantKey).enabledFeatures[feature] != true) {
+            throw PilotNotFoundException("Diese Funktion ist für die gewählte Kommune nicht verfügbar.")
+        }
+    }
+
+    private val configurableFeatures =
+        setOf(
+            "calendar",
+            "wasteGuide",
+            "sites",
+            "notices",
+            "defectCases",
+            "bulkWaste",
+            "recyclingAccessShowcase",
+            "sortingShowcase",
+            "containerShopShowcase",
+        )
+    private val logos = setOf("/regio-it-logo.png", "/municipalities/lindenstadt.svg", "/municipalities/kommune.svg")
 
     fun config(tenantKey: String): TenantConfig {
         val base = properties.tenants[tenantKey] ?: throw TenantNotFoundException()
@@ -142,8 +218,10 @@ class TenantConfigService(
         return base.copy(
             name = custom.name,
             shortName = custom.shortName,
+            enabledFeatures = base.enabledFeatures + custom.enabledFeatures,
             branding =
                 base.branding.copy(
+                    logoUrl = custom.logoUrl ?: base.branding.logoUrl,
                     primaryColor = custom.primaryColor,
                     infoColor = custom.infoColor,
                 ),
@@ -165,13 +243,39 @@ class TenantConfigService(
         )
     }
 
+    private fun whiteContrast(color: String): Double {
+        if (!Regex("^#[0-9A-Fa-f]{6}$").matches(color)) throw PilotValidationException("Ungültige Farbe.")
+        val channels =
+            listOf(1, 3, 5).map { offset ->
+                val value = color.substring(offset, offset + 2).toInt(16) / 255.0
+                if (value <= 0.04045) value / 12.92 else Math.pow((value + 0.055) / 1.055, 2.4)
+            }
+        return 1.05 / (channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 + 0.05)
+    }
+
     @Transactional
     fun update(
         tenantKey: String,
         input: MunicipalityCustomizationInput,
     ): MunicipalityCustomization {
         if (tenantKey !in properties.tenants) throw PilotValidationException("Unbekannte Kommune: $tenantKey")
-        return repository.update(tenantKey, input)
+        if (input.logoUrl != null && input.logoUrl !in logos) throw PilotValidationException("Bitte ein freigegebenes Logo auswählen.")
+        if (input.enabledFeatures?.keys?.any { it !in configurableFeatures } ==
+            true
+        ) {
+            throw PilotValidationException("Unbekannter Funktionsschalter.")
+        }
+        if (whiteContrast(input.primaryColor) < 4.5 || whiteContrast(input.infoColor) < 4.5) {
+            throw PilotValidationException(
+                "Die Primärfarbe benötigt mindestens 4,5:1 Kontrast zu Weiß, die Informationsfarbe ebenfalls mindestens 4,5:1.",
+            )
+        }
+        val features = config(tenantKey).enabledFeatures + (input.enabledFeatures ?: emptyMap())
+        if (features["sortingShowcase"] == true && features["wasteGuide"] != true) {
+            throw PilotValidationException("Der SortierKompass benötigt das Abfall-ABC. Bitte beide gemeinsam ausschalten.")
+        }
+        repository.update(tenantKey, input)
+        return customization(tenantKey)
     }
 }
 

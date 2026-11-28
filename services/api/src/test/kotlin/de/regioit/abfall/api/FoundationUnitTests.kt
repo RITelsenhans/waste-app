@@ -47,4 +47,23 @@ class FoundationUnitTests {
             controller.getConfig("unknown")
         }
     }
+
+    @Test
+    fun `existing configured restrictions survive a profile without saved feature overrides`() {
+        val base = TenantConfig(tenantId = "demo", enabledFeatures = mapOf("calendar" to false, "sites" to true))
+        val profile =
+            MunicipalityCustomization("demo", "Aachen", "Aachen", "Aachen", "Demo", "0000", "demo@example.invalid", "#C8102E", "#007D7A")
+        val store =
+            object : TenantCustomizationStore {
+                override fun find(tenantId: String) = profile
+
+                override fun update(
+                    tenantId: String,
+                    input: MunicipalityCustomizationInput,
+                ): MunicipalityCustomization = error("not needed")
+            }
+        val service = TenantConfigService(WasteProperties(mapOf("demo" to base)), store)
+        assertEquals(false, service.config("demo").enabledFeatures["calendar"])
+        assertEquals(true, service.config("demo").enabledFeatures["sites"])
+    }
 }

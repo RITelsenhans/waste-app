@@ -37,7 +37,13 @@ const samples: Array<{
   },
 ];
 
-export function WasteSortingShowcase({ tenantKey }: { tenantKey: string }) {
+export function WasteSortingShowcase({
+  tenantKey,
+  features,
+}: {
+  tenantKey: string;
+  features: Record<string, boolean>;
+}) {
   const [selectedId, setSelectedId] = useState<SampleId>("toaster");
   const [result, setResult] = useState<GuideEntry | null>(null);
   const [state, setState] = useState<"ready" | "analysing" | "complete" | "error">("ready");
@@ -155,10 +161,12 @@ export function WasteSortingShowcase({ tenantKey }: { tenantKey: string }) {
               </div>
               <p>{result.notes}</p>
               <div className="sorting-result__actions">
-                <a className="button-link" href={`/${tenantKey}/standorte`}>
-                  <Icon name="map-pin" /> Standort finden
-                </a>
-                {selectedId === "toaster" && (
+                {features.sites && (
+                  <a className="button-link" href={`/${tenantKey}/standorte`}>
+                    <Icon name="map-pin" /> Standort finden
+                  </a>
+                )}
+                {selectedId === "toaster" && features.recyclingAccessShowcase && (
                   <a href={`/${tenantKey}/services/recyclinghof-24-7`}>24/7-Abgabe ansehen →</a>
                 )}
               </div>

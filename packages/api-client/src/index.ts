@@ -1,3 +1,9 @@
+export {
+  municipalityFeatures,
+  municipalityLogos,
+  whiteContrast,
+  isMunicipalityViewEnabled,
+} from "./municipalities";
 import { createClient } from "./generated/client";
 import {
   getCollections as getCollectionsSdk,
@@ -31,6 +37,7 @@ function removeTrailingSlashes(value: string): string {
 export type ApiClientOptions = {
   apiBaseUrl?: string;
   fetcher?: typeof fetch;
+  includeCollections?: boolean;
 };
 
 export type AddressOverview = {
@@ -147,6 +154,8 @@ export async function getAddressOverview(
   if (!address) {
     throw new AddressNotFoundError();
   }
+
+  if (options.includeCollections === false) return { address, collections: [] };
 
   const collectionsResult = await getCollectionsSdk({
     client,

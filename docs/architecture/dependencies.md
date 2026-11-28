@@ -128,3 +128,7 @@ von den nativen macOS-Buildpfaden nicht genutzt; Frozen-Install, Lint, Typprüfu
 und Produktionsbuild sind erfolgreich. Es werden dafür keine unbenötigten
 Alpha-Abhängigkeiten direkt aufgenommen. Die Warnung wird bei den vorgesehenen
 Dependency-Upgrades erneut bewertet.
+
+## Kommunenpflege (28. November 2026)
+
+Die Pflegeoberfläche nutzt nun ebenfalls das bereits vorhandene Workspace-Paket `@waste/api-client` für den gemeinsamen Funktions- und Logokatalog sowie die Kontrastberechnung. Es werden keine externen Bibliotheken hinzugefügt. Neue Demo-Logos sind eigene lokale SVG-Vektoren ohne Skripte, externe Referenzen oder Uploadfunktion.

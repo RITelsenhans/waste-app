@@ -94,6 +94,8 @@ Stand: 28. November 2026
 
 | D-072 | Der Sicherheitsneustart führt den veröffentlichten Web-Piloten und den vorhandenen iOS-Stand zusammen. Next.js/eslint-config-next 16.4.5, Vitest 4.1.12 und gezielte transitive Korrekturen ersetzen die betroffenen Versionen. Der Qualitätsagent erhält ausschließlich lesenden Dependabot-Zugriff; manuelle Prüfläufe versenden E-Mails nur bei expliziter Auswahl. | Schließt nachweisbare Advisories und die Monitoring-Lücke ohne Architekturwechsel oder Absenkung der Prüfungen. Die synthetische Pilotgrenze und bestehende iOS-Konfiguration bleiben erhalten. |
 
+| D-073 | Der synthetische Pilot erhält zusätzlich zu Aachen die erfundene Kommune Lindenstadt. Bestehende PostgreSQL-Kommunenprofile werden um lokale Logoauswahl und neun Laufzeitschalter erweitert. Öffentliche API-Funktionen prüfen die effektive Konfiguration; die Webansicht blendet Angebote, Navigation und Datenabrufe konsistent aus. | Erprobt die im Neustart gewünschte Kommunentrennung ohne neue Plattform. Speicherung veröffentlicht direkt; Versionsfreigabe, individuelles Rollenmodell und vollständiger Rollback bleiben spätere Aufgaben. Siehe ADR-0014. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:

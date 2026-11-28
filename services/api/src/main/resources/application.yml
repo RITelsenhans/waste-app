@@ -51,7 +51,7 @@ waste:
       branding:
         logo-url: /regio-it-logo.png
         primary-color: "#C8102E"
-        info-color: "#008F8C"
+        info-color: "#007D7A"
       timezone: Europe/Berlin
       locales:
         - de-DE
@@ -65,12 +65,52 @@ waste:
         defectCases: true
         bulkWaste: true
         recyclingAccessShowcase: true
+        sortingShowcase: true
+        containerShopShowcase: true
       legal-links:
         imprint: "#impressum"
         privacy: "#datenschutz"
         accessibility: "#barrierefreiheit"
       service-area:
         city: Aachen
+        reporting-office: Bürgerservice Abfall
+        phone: 0241 000000
+        email: abfall@example.invalid
+      support-contacts:
+        - label: Demo-Support
+          email: support@example.invalid
+          phone: 0241 000000
+      content-version: aachen-pilot-2026-08-12
+
+    lindenstadt:
+      tenant-id: lindenstadt
+      name: Lindenstadt · Demo
+      short-name: Lindenstadt
+      branding:
+        logo-url: /municipalities/lindenstadt.svg
+        primary-color: "#005A9C"
+        info-color: "#007C91"
+      timezone: Europe/Berlin
+      locales:
+        - de-DE
+      enabled-features:
+        home: true
+        demoPreview: true
+        calendar: true
+        wasteGuide: true
+        sites: true
+        notices: true
+        defectCases: true
+        bulkWaste: false
+        recyclingAccessShowcase: false
+        sortingShowcase: false
+        containerShopShowcase: false
+      legal-links:
+        imprint: "#impressum"
+        privacy: "#datenschutz"
+        accessibility: "#barrierefreiheit"
+      service-area:
+        city: Lindenstadt
         reporting-office: Bürgerservice Abfall
         phone: 0241 000000
         email: abfall@example.invalid

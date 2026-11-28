@@ -1,5 +1,6 @@
 "use client";
 
+import { isMunicipalityViewEnabled } from "@waste/api-client";
 import type { CSSProperties, FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Icon, StatusBadge } from "@waste/ui";
@@ -162,6 +163,7 @@ export function CitizenPilot({
   tenantKey: string;
   view?: CitizenView;
 }) {
+  const features = config.enabledFeatures;
   const [addressQuery, setAddressQuery] = useState("");
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressSearchCompleted, setAddressSearchCompleted] = useState(false);
@@ -192,9 +194,11 @@ export function CitizenPilot({
       localStorage.setItem(`waste-address-${tenantKey}`, JSON.stringify(selected));
       const query = new URLSearchParams({ tenantId: tenantKey, addressId: selected.id });
       const [nextCollections, nextNotices, nextSlots] = await Promise.all([
-        request<Collection[]>(`/v1/addresses/${selected.id}/collections?tenantId=${tenantKey}`),
-        request<Notice[]>(`/v1/notices?${query}`),
-        request<Slot[]>(`/v1/bulk-waste/slots?${query}`),
+        features.calendar
+          ? request<Collection[]>(`/v1/addresses/${selected.id}/collections?tenantId=${tenantKey}`)
+          : Promise.resolve([]),
+        features.notices ? request<Notice[]>(`/v1/notices?${query}`) : Promise.resolve([]),
+        features.bulkWaste ? request<Slot[]>(`/v1/bulk-waste/slots?${query}`) : Promise.resolve([]),
       ]);
       setCollections(nextCollections);
       setNotices(nextNotices);
@@ -202,16 +206,22 @@ export function CitizenPilot({
       setSlots(nextSlots);
       setMessage(`${selected.displayLabel} ist ausgewählt.`);
     },
-    [tenantKey],
+    [features.calendar, features.notices, features.bulkWaste, tenantKey],
   );
 
   useEffect(() => {
     void Promise.all([
-      request<Site[]>(`/v1/sites?tenantId=${tenantKey}`).then((items) => {
+      (features.sites
+        ? request<Site[]>(`/v1/sites?tenantId=${tenantKey}`)
+        : Promise.resolve([])
+      ).then((items) => {
         setSites(items);
         setSelectedSiteId((current) => current ?? items[0]?.id ?? null);
       }),
-      request<Rule>(`/v1/bulk-waste/rules?tenantId=${tenantKey}`).then(setRules),
+      (features.bulkWaste
+        ? request<Rule>(`/v1/bulk-waste/rules?tenantId=${tenantKey}`)
+        : Promise.resolve(null)
+      ).then(setRules),
       request<Address[]>(
         `/v1/addresses/search?tenantId=${tenantKey}&q=${encodeURIComponent(config.serviceArea.city)}`,
       ).then((items) => {
@@ -232,19 +242,21 @@ export function CitizenPilot({
         return undefined;
       }),
     ]).catch((error: Error) => setMessage(error.message));
-  }, [config.serviceArea.city, loadAddressData, tenantKey]);
+  }, [config.serviceArea.city, features.sites, features.bulkWaste, loadAddressData, tenantKey]);
 
   useEffect(() => {
-    if (!address) return undefined;
+    if (!address || !features.notices) return undefined;
     const interval = window.setInterval(() => {
       const query = new URLSearchParams({ tenantId: tenantKey, addressId: address.id });
-      void request<Notice[]>(`/v1/notices?${query}`).then((items) => {
-        setNotices(items);
-        setNoticesUpdatedAt(new Date());
-      });
+      void request<Notice[]>(`/v1/notices?${query}`)
+        .then((items) => {
+          setNotices(items);
+          setNoticesUpdatedAt(new Date());
+        })
+        .catch((error: Error) => setMessage(error.message));
     }, 10_000);
     return () => window.clearInterval(interval);
-  }, [address, tenantKey]);
+  }, [address, features.notices, tenantKey]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -504,27 +516,33 @@ export function CitizenPilot({
               <p>Wählen Sie die passende Aufgabe. Jeder Service öffnet auf einer eigenen Seite.</p>
             </header>
             <div className="service-grid">
-              <a href={`/${tenantKey}/services/sortierkompass`}>
-                <span>
-                  <Icon name="camera" />
-                </span>
-                <strong>SortierKompass</strong>
-                <small>Gegenstand erkennen und richtig entsorgen</small>
-              </a>
-              <a href={`/${tenantKey}/services/maengel/new`}>
-                <span>
-                  <Icon name="warning" />
-                </span>
-                <strong>Problem melden</strong>
-                <small>Reklamation oder wilden Abfall erfassen</small>
-              </a>
-              <a href={`/${tenantKey}/services/sperrmuell/new`}>
-                <span>
-                  <Icon name="truck" />
-                </span>
-                <strong>Sperrmüll bestellen</strong>
-                <small>Gegenstände und Abholtermin auswählen</small>
-              </a>
+              {features.sortingShowcase && (
+                <a href={`/${tenantKey}/services/sortierkompass`}>
+                  <span>
+                    <Icon name="camera" />
+                  </span>
+                  <strong>SortierKompass</strong>
+                  <small>Gegenstand erkennen und richtig entsorgen</small>
+                </a>
+              )}
+              {features.defectCases && (
+                <a href={`/${tenantKey}/services/maengel/new`}>
+                  <span>
+                    <Icon name="warning" />
+                  </span>
+                  <strong>Problem melden</strong>
+                  <small>Reklamation oder wilden Abfall erfassen</small>
+                </a>
+              )}
+              {features.bulkWaste && (
+                <a href={`/${tenantKey}/services/sperrmuell/new`}>
+                  <span>
+                    <Icon name="truck" />
+                  </span>
+                  <strong>Sperrmüll bestellen</strong>
+                  <small>Gegenstände und Abholtermin auswählen</small>
+                </a>
+              )}
               {config.enabledFeatures.recyclingAccessShowcase && (
                 <a href={`/${tenantKey}/services/recyclinghof-24-7`}>
                   <span>
@@ -534,104 +552,127 @@ export function CitizenPilot({
                   <small>Nachtabgabe mit Tor-Simulation testen</small>
                 </a>
               )}
-              <a href={`/${tenantKey}/services/container-shop`}>
-                <span>
-                  <Icon name="container" />
-                </span>
-                <strong>Container-Shop</strong>
-                <small>Größen vergleichen · Pilot-Vorschau</small>
-              </a>
+              {features.containerShopShowcase && (
+                <a href={`/${tenantKey}/services/container-shop`}>
+                  <span>
+                    <Icon name="container" />
+                  </span>
+                  <strong>Container-Shop</strong>
+                  <small>Größen vergleichen · Pilot-Vorschau</small>
+                </a>
+              )}
             </div>
           </section>
         )}
         {view === "home" && (
           <section className="home-hero" aria-labelledby="page-title">
-            <Card as="article" className="collection-hero">
-              <Icon className="collection-hero__icon" name="truck" />
-              <div className="collection-hero__topline">
-                <p className="eyebrow">Nächste Abholung</p>
-                <StatusBadge tone="success">
-                  {nextCollection ? statusLabel[nextCollection.status] : "Adresse wählen"}
-                </StatusBadge>
-              </div>
-              <h1 id="page-title">
-                {nextCollection ? formatDate(nextCollection.effectiveDate) : "Ihre Termine"}
-              </h1>
-              <p className="collection-type">
-                {nextCollection?.wasteTypeLabel ?? "Wählen Sie eine Demo-Adresse aus."}
-              </p>
-              <p className="collection-address">
-                {address?.displayLabel ?? "Noch keine Adresse gewählt"}
-              </p>
-              <a className="button-link" href="#adresse">
-                Adresse wechseln
-              </a>
-            </Card>
-            <Card as="aside" className="quick-actions" elevation="flat">
-              <p className="eyebrow">Direkt erledigen</p>
-              <h2>Was möchten Sie tun?</h2>
-              <nav aria-label="Schnellaktionen">
-                <a href={`/${tenantKey}/services/sortierkompass`}>
-                  <span>
-                    <Icon name="camera" />
-                  </span>
-                  <strong>
-                    Sortier
-                    <wbr />
-                    Kompass
-                  </strong>
-                  <small>Beispielfoto prüfen</small>
+            {features.calendar ? (
+              <Card as="article" className="collection-hero">
+                <Icon className="collection-hero__icon" name="truck" />
+                <div className="collection-hero__topline">
+                  <p className="eyebrow">Nächste Abholung</p>
+                  <StatusBadge tone="success">
+                    {nextCollection ? statusLabel[nextCollection.status] : "Adresse wählen"}
+                  </StatusBadge>
+                </div>
+                <h1 id="page-title">
+                  {nextCollection ? formatDate(nextCollection.effectiveDate) : "Ihre Termine"}
+                </h1>
+                <p className="collection-type">
+                  {nextCollection?.wasteTypeLabel ?? "Wählen Sie eine Demo-Adresse aus."}
+                </p>
+                <p className="collection-address">
+                  {address?.displayLabel ?? "Noch keine Adresse gewählt"}
+                </p>
+                <a className="button-link" href="#adresse">
+                  Adresse wechseln
                 </a>
-                <a href={`/${tenantKey}/services/maengel/new`}>
-                  <span>
-                    <Icon name="warning" />
-                  </span>
-                  <strong>Problem melden</strong>
-                  <small>Formular öffnen</small>
-                </a>
-                <a href={`/${tenantKey}/services/sperrmuell/new`}>
-                  <span>
-                    <Icon name="truck" />
-                  </span>
-                  <strong>Sperrmüll</strong>
-                  <small>Termin wählen</small>
-                </a>
-                {config.enabledFeatures.recyclingAccessShowcase && (
-                  <a href={`/${tenantKey}/services/recyclinghof-24-7`}>
-                    <span>
-                      <Icon name="recycle" />
-                    </span>
-                    <strong>24/7-Zugang</strong>
-                    <small>Tor-Simulation starten</small>
-                  </a>
-                )}
-              </nav>
-            </Card>
+              </Card>
+            ) : (
+              <Card as="article" className="collection-hero">
+                <h1 id="page-title">Willkommen in {config.shortName}</h1>
+                <p>Ihre kommunalen Angebote auf einen Blick.</p>
+              </Card>
+            )}
+            {isMunicipalityViewEnabled(features, "services") && (
+              <Card as="aside" className="quick-actions" elevation="flat">
+                <p className="eyebrow">Direkt erledigen</p>
+                <h2>Was möchten Sie tun?</h2>
+                <nav aria-label="Schnellaktionen">
+                  {features.sortingShowcase && (
+                    <a href={`/${tenantKey}/services/sortierkompass`}>
+                      <span>
+                        <Icon name="camera" />
+                      </span>
+                      <strong>
+                        Sortier
+                        <wbr />
+                        Kompass
+                      </strong>
+                      <small>Beispielfoto prüfen</small>
+                    </a>
+                  )}
+                  {features.defectCases && (
+                    <a href={`/${tenantKey}/services/maengel/new`}>
+                      <span>
+                        <Icon name="warning" />
+                      </span>
+                      <strong>Problem melden</strong>
+                      <small>Formular öffnen</small>
+                    </a>
+                  )}
+                  {features.bulkWaste && (
+                    <a href={`/${tenantKey}/services/sperrmuell/new`}>
+                      <span>
+                        <Icon name="truck" />
+                      </span>
+                      <strong>Sperrmüll</strong>
+                      <small>Termin wählen</small>
+                    </a>
+                  )}
+                  {config.enabledFeatures.recyclingAccessShowcase && (
+                    <a href={`/${tenantKey}/services/recyclinghof-24-7`}>
+                      <span>
+                        <Icon name="recycle" />
+                      </span>
+                      <strong>24/7-Zugang</strong>
+                      <small>Tor-Simulation starten</small>
+                    </a>
+                  )}
+                </nav>
+              </Card>
+            )}
             <nav className="home-service-highlights" aria-label="Weitere Angebote">
-              <a className="is-yellow-bag" href={`/${tenantKey}/abfall-abc`}>
-                <span>
-                  <Icon name="bag" />
-                </span>
-                <strong>Gelber Sack</strong>
-                <small>Was gehört hinein?</small>
-                <Icon className="home-service-highlights__arrow" name="chevron-right" />
-              </a>
-              <a className="is-yellow-bin" href={`/${tenantKey}/kalender`}>
-                <span>
-                  <Icon name="bin" />
-                </span>
-                <strong>Gelbe Tonne</strong>
-                <small>Leerungen im Kalender</small>
-                <Icon className="home-service-highlights__arrow" name="chevron-right" />
-              </a>
-              <a className="is-container" href={`/${tenantKey}/services/container-shop`}>
-                <span>
-                  <Icon name="container" />
-                </span>
-                <strong>Container-Shop</strong>
-                <small>Größen vergleichen</small>
-                <Icon className="home-service-highlights__arrow" name="chevron-right" />
-              </a>
+              {features.wasteGuide && (
+                <a className="is-yellow-bag" href={`/${tenantKey}/abfall-abc`}>
+                  <span>
+                    <Icon name="bag" />
+                  </span>
+                  <strong>Gelber Sack</strong>
+                  <small>Was gehört hinein?</small>
+                  <Icon className="home-service-highlights__arrow" name="chevron-right" />
+                </a>
+              )}
+              {features.calendar && (
+                <a className="is-yellow-bin" href={`/${tenantKey}/kalender`}>
+                  <span>
+                    <Icon name="bin" />
+                  </span>
+                  <strong>Gelbe Tonne</strong>
+                  <small>Leerungen im Kalender</small>
+                  <Icon className="home-service-highlights__arrow" name="chevron-right" />
+                </a>
+              )}
+              {features.containerShopShowcase && (
+                <a className="is-container" href={`/${tenantKey}/services/container-shop`}>
+                  <span>
+                    <Icon name="container" />
+                  </span>
+                  <strong>Container-Shop</strong>
+                  <small>Größen vergleichen</small>
+                  <Icon className="home-service-highlights__arrow" name="chevron-right" />
+                </a>
+              )}
             </nav>
           </section>
         )}
@@ -788,108 +829,114 @@ export function CitizenPilot({
             )}
           </section>
         )}
-        {view === "sorting" && <WasteSortingShowcase tenantKey={tenantKey} />}
-        {view === "containerShop" && <ContainerShopShowcase tenantKey={tenantKey} />}
-        {(view === "home" || view === "guide") && (
+        {view === "sorting" && <WasteSortingShowcase tenantKey={tenantKey} features={features} />}
+        {view === "containerShop" && (
+          <ContainerShopShowcase tenantKey={tenantKey} features={features} />
+        )}
+        {(view === "home" || view === "guide") && (features.wasteGuide || features.notices) && (
           <section className="home-section split-section" id="abfall-abc">
-            <Card as="article" className="guide-card">
-              <p className="eyebrow">Abfall-ABC</p>
-              <h2 className="section-title">
-                <span>
-                  <Icon name="recycle" />
-                </span>
-                Wohin damit?
-              </h2>
-              <form className="search-form" onSubmit={searchGuide}>
-                <label>
-                  Gegenstand
-                  <input
-                    value={guideQuery}
-                    onChange={(event) => {
-                      setGuideQuery(event.target.value);
-                      setGuideSearchCompleted(false);
-                    }}
-                    placeholder="z. B. Akku"
-                    minLength={2}
-                    required
-                  />
-                </label>
-                <button type="submit">Suchen</button>
-              </form>
-              <div className="result-stack">
-                {guide.map((item) => (
-                  <article key={item.id}>
-                    <h3>{item.name}</h3>
-                    <p>
-                      <strong>{item.disposalRoute}</strong>
-                    </p>
-                    <p>{item.notes}</p>
+            {features.wasteGuide && (
+              <Card as="article" className="guide-card">
+                <p className="eyebrow">Abfall-ABC</p>
+                <h2 className="section-title">
+                  <span>
+                    <Icon name="recycle" />
+                  </span>
+                  Wohin damit?
+                </h2>
+                <form className="search-form" onSubmit={searchGuide}>
+                  <label>
+                    Gegenstand
+                    <input
+                      value={guideQuery}
+                      onChange={(event) => {
+                        setGuideQuery(event.target.value);
+                        setGuideSearchCompleted(false);
+                      }}
+                      placeholder="z. B. Akku"
+                      minLength={2}
+                      required
+                    />
+                  </label>
+                  <button type="submit">Suchen</button>
+                </form>
+                <div className="result-stack">
+                  {guide.map((item) => (
+                    <article key={item.id}>
+                      <h3>{item.name}</h3>
+                      <p>
+                        <strong>{item.disposalRoute}</strong>
+                      </p>
+                      <p>{item.notes}</p>
+                    </article>
+                  ))}
+                  {guideSearchCompleted && guide.length === 0 && (
+                    <article className="guide-empty-result" role="status">
+                      <StatusBadge tone="warning">Noch nicht im Abfall-ABC</StatusBadge>
+                      <h3>Kein Eintrag für „{lastGuideQuery}“</h3>
+                      <p>
+                        Für diesen Suchbegriff gibt es in {config.serviceArea.city} noch keine
+                        eindeutige Entsprechung. Bitte entsorgen Sie den Gegenstand nicht auf
+                        Verdacht.
+                      </p>
+                      <a
+                        className="button-link"
+                        href={`mailto:${config.serviceArea.email}?subject=${encodeURIComponent(
+                          `Fehlender Begriff im Abfall-ABC: ${lastGuideQuery}`,
+                        )}&body=${encodeURIComponent(
+                          `Im Abfall-ABC für ${config.serviceArea.city} wurde nach „${lastGuideQuery}“ gesucht, aber kein Eintrag gefunden. Bitte prüfen und gegebenenfalls ergänzen.`,
+                        )}`}
+                      >
+                        <Icon name="megaphone" /> Begriff an die Redaktion melden
+                      </a>
+                      <small>
+                        Erst mit dem Klick wird Ihr E-Mail-Programm geöffnet. Die Suche wird nicht
+                        unbemerkt gespeichert.
+                      </small>
+                    </article>
+                  )}
+                </div>
+              </Card>
+            )}
+            {features.notices && (
+              <Card as="article" className="updates-card" id="hinweise">
+                <div className="updates-card__head">
+                  <div>
+                    <p className="eyebrow">Aktuelle Hinweise</p>
+                    <h2 className="section-title">
+                      <span>
+                        <Icon name="megaphone" />
+                      </span>
+                      Was ist wichtig?
+                    </h2>
+                  </div>
+                  <button
+                    className="refresh-button"
+                    onClick={() => void refreshNotices()}
+                    type="button"
+                  >
+                    Aktualisieren
+                  </button>
+                </div>
+                {notices.map((notice) => (
+                  <article key={notice.id}>
+                    <h3>{notice.title}</h3>
+                    <p>{notice.body}</p>
                   </article>
                 ))}
-                {guideSearchCompleted && guide.length === 0 && (
-                  <article className="guide-empty-result" role="status">
-                    <StatusBadge tone="warning">Noch nicht im Abfall-ABC</StatusBadge>
-                    <h3>Kein Eintrag für „{lastGuideQuery}“</h3>
-                    <p>
-                      Für diesen Suchbegriff gibt es in {config.serviceArea.city} noch keine
-                      eindeutige Entsprechung. Bitte entsorgen Sie den Gegenstand nicht auf
-                      Verdacht.
-                    </p>
-                    <a
-                      className="button-link"
-                      href={`mailto:${config.serviceArea.email}?subject=${encodeURIComponent(
-                        `Fehlender Begriff im Abfall-ABC: ${lastGuideQuery}`,
-                      )}&body=${encodeURIComponent(
-                        `Im Abfall-ABC für ${config.serviceArea.city} wurde nach „${lastGuideQuery}“ gesucht, aber kein Eintrag gefunden. Bitte prüfen und gegebenenfalls ergänzen.`,
-                      )}`}
-                    >
-                      <Icon name="megaphone" /> Begriff an die Redaktion melden
-                    </a>
-                    <small>
-                      Erst mit dem Klick wird Ihr E-Mail-Programm geöffnet. Die Suche wird nicht
-                      unbemerkt gespeichert.
-                    </small>
-                  </article>
+                {notices.length === 0 && <p>Für Ihre Adresse liegen derzeit keine Hinweise vor.</p>}
+                {noticesUpdatedAt && (
+                  <small className="updated-at">
+                    Zuletzt aktualisiert:{" "}
+                    {noticesUpdatedAt.toLocaleTimeString("de-DE", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    Uhr
+                  </small>
                 )}
-              </div>
-            </Card>
-            <Card as="article" className="updates-card" id="hinweise">
-              <div className="updates-card__head">
-                <div>
-                  <p className="eyebrow">Aktuelle Hinweise</p>
-                  <h2 className="section-title">
-                    <span>
-                      <Icon name="megaphone" />
-                    </span>
-                    Was ist wichtig?
-                  </h2>
-                </div>
-                <button
-                  className="refresh-button"
-                  onClick={() => void refreshNotices()}
-                  type="button"
-                >
-                  Aktualisieren
-                </button>
-              </div>
-              {notices.map((notice) => (
-                <article key={notice.id}>
-                  <h3>{notice.title}</h3>
-                  <p>{notice.body}</p>
-                </article>
-              ))}
-              {notices.length === 0 && <p>Für Ihre Adresse liegen derzeit keine Hinweise vor.</p>}
-              {noticesUpdatedAt && (
-                <small className="updated-at">
-                  Zuletzt aktualisiert:{" "}
-                  {noticesUpdatedAt.toLocaleTimeString("de-DE", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  Uhr
-                </small>
-              )}
-            </Card>
+              </Card>
+            )}
           </section>
         )}
         {view === "home" && (
@@ -1175,9 +1222,11 @@ export function CitizenPilot({
             <a href={`mailto:${config.serviceArea.email}`}>{config.serviceArea.email}</a>
           </p>
           <nav aria-label="Fußnavigation">
-            <a href={`/${tenantKey}#hinweise`}>Hinweise</a>
+            {features.notices && <a href={`/${tenantKey}#hinweise`}>Hinweise</a>}
             <a href={`/${tenantKey}#adresse`}>Adresse</a>
-            <a href={`/${tenantKey}/services/maengel/new`}>Problem melden</a>
+            {features.defectCases && (
+              <a href={`/${tenantKey}/services/maengel/new`}>Problem melden</a>
+            )}
           </nav>
         </div>
       </footer>
@@ -1186,22 +1235,36 @@ export function CitizenPilot({
           <Icon name="home" />
           Start
         </a>
-        <a aria-current={view === "calendar" ? "page" : undefined} href={`/${tenantKey}/kalender`}>
-          <Icon name="calendar" />
-          Kalender
-        </a>
-        <a aria-current={view === "guide" ? "page" : undefined} href={`/${tenantKey}/abfall-abc`}>
-          <Icon name="recycle" />
-          ABC
-        </a>
-        <a aria-current={view === "sites" ? "page" : undefined} href={`/${tenantKey}/standorte`}>
-          <Icon name="map-pin" />
-          Standorte
-        </a>
-        <a aria-current={isServiceView(view) ? "page" : undefined} href={`/${tenantKey}/services`}>
-          <Icon name="info" />
-          Services
-        </a>
+        {features.calendar && (
+          <a
+            aria-current={view === "calendar" ? "page" : undefined}
+            href={`/${tenantKey}/kalender`}
+          >
+            <Icon name="calendar" />
+            Kalender
+          </a>
+        )}
+        {features.wasteGuide && (
+          <a aria-current={view === "guide" ? "page" : undefined} href={`/${tenantKey}/abfall-abc`}>
+            <Icon name="recycle" />
+            ABC
+          </a>
+        )}
+        {features.sites && (
+          <a aria-current={view === "sites" ? "page" : undefined} href={`/${tenantKey}/standorte`}>
+            <Icon name="map-pin" />
+            Standorte
+          </a>
+        )}
+        {isMunicipalityViewEnabled(features, "services") && (
+          <a
+            aria-current={isServiceView(view) ? "page" : undefined}
+            href={`/${tenantKey}/services`}
+          >
+            <Icon name="info" />
+            Services
+          </a>
+        )}
       </nav>
     </div>
   );

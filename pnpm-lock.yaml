@@ -35,6 +35,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@waste/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@waste/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
