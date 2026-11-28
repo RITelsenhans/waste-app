@@ -432,6 +432,47 @@ test("prüft die veröffentlichte Bürgeranwendung und begrenzte technische Wart
 
   await record(
     testInfo,
+    "municipality-isolation",
+    "Kommunen",
+    "Zweite Kommune und Funktionsschalter prüfen",
+    "Lindenstadt lädt mit eigenem Profil und Logo; ausgeschaltete Angebote werden auch von der API abgewehrt.",
+    async () => {
+      const response = await page.request.get("/v1/tenants/lindenstadt/config");
+      expect(response.ok()).toBeTruthy();
+      const config = (await response.json()) as {
+        tenantId: string;
+        enabledFeatures: Record<string, boolean>;
+      };
+      expect(config.tenantId).toBe("lindenstadt");
+      await page.goto("/lindenstadt", { waitUntil: "domcontentloaded" });
+      await expect(page.getByLabel("Kommune auswählen")).toHaveValue("lindenstadt");
+      await expect
+        .poll(() =>
+          page.locator(".brand-logo").evaluate((image) => (image as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      for (const [feature, path] of [
+        ["sites", "/v1/sites"],
+        ["notices", "/v1/notices"],
+        ["bulkWaste", "/v1/bulk-waste/rules"],
+      ]) {
+        if (!config.enabledFeatures[feature]) {
+          const disabled = await page.request.get(`${path}?tenantId=lindenstadt`);
+          expect(disabled.status()).toBe(404);
+        }
+      }
+      if (!config.enabledFeatures.bulkWaste) {
+        await expect(page.getByRole("link", { name: /Sperrmüll/ })).toHaveCount(0);
+        await page.goto("/lindenstadt/services/sperrmuell/new", { waitUntil: "domcontentloaded" });
+        await expect(
+          page.getByRole("heading", { name: "Dieses Angebot ist hier nicht verfügbar." }),
+        ).toBeVisible();
+      }
+    },
+  );
+
+  await record(
+    testInfo,
     "mobile",
     "Darstellung",
     "Mobile Breite kontrollieren",
