@@ -50,4 +50,7 @@ test("required Regio-IT color pairs meet their intended contrast thresholds", as
   assert.ok(contrastRatio(tokens.focus.color, tokens.surface.page) >= 3);
   assert.ok(contrastRatio(tokens.accent.info, tokens.surface.card) >= 3);
   assert.ok(contrastRatio(tokens.accent.infoStrong, tokens.surface.card) >= 4.5);
+  assert.ok(contrastRatio(tokens.navigation.background, tokens.text.inverse) >= 4.5);
+  assert.ok(contrastRatio(tokens.navigation.hover, tokens.text.inverse) >= 4.5);
+  assert.ok(contrastRatio(tokens.navigation.background, tokens.surface.card) >= 4.5);
 });
