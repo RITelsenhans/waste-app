@@ -45,6 +45,8 @@ test("zeigt die mobilen Schnellaktionen direkt und hält die Adressauswahl im Fo
     document.documentElement.style.fontSize = "200%";
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // Only delay the initial layout data; finish those handlers before changing municipality.
+  await page.unrouteAll({ behavior: "wait" });
   await page.getByLabel("Kommune auswählen").selectOption("lindenstadt");
   await expect(page).toHaveURL(/\/lindenstadt$/);
   await expect(page.getByLabel("Kommune auswählen")).toHaveValue("lindenstadt");
