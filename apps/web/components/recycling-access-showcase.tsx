@@ -1,59 +1,21 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import styles from "./recycling-access.module.css";
+import {
+  isAccessRequest,
+  readAccessState,
+  writeAccessState,
+  type AccessRequest,
+} from "../lib/recycling-access-state";
+import { RecyclingDocuments } from "./recycling-documents";
 import type { FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Card, Icon, StatusBadge } from "@waste/ui";
 import { CLIENT_API_BASE_URL as API } from "../lib/client-api";
 
-type AccessEvent = { eventType: string; label: string; occurredAt: string };
-type AccessRequest = {
-  reference: string;
-  accessToken: string;
-  siteName: string;
-  plannedArrivalAt: string;
-  accessWindowStart: string;
-  accessWindowEnd: string;
-  itemDescription: string;
-  identificationMethod: "code" | "license-plate";
-  credential: string | null;
-  credentialHint: string;
-  status: "authorized" | "entry-granted" | "on-site" | "exit-granted" | "completed";
-  gateState: "closed" | "open-entry" | "open-exit";
-  nextSimulationEvent: "arrival-scan" | "entry-confirmed" | "exit-scan" | "exit-confirmed" | null;
-  events: AccessEvent[];
-};
-
 type SiteSummary = { id: string; name: string };
-
-type StoredAccessState = {
-  access: AccessRequest | null;
-  credential: string;
-  itemDescription: string;
-  licensePlate: string;
-  method: "code" | "license-plate";
-  plannedArrival: string;
-};
-
-function storageKey(tenantKey: string) {
-  return `waste-recycling-access-${tenantKey}`;
-}
-
-function isStoredAccessState(value: unknown): value is StoredAccessState {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<StoredAccessState>;
-  return (
-    (candidate.access === null ||
-      (typeof candidate.access === "object" &&
-        typeof candidate.access.reference === "string" &&
-        typeof candidate.access.accessToken === "string" &&
-        Array.isArray(candidate.access.events))) &&
-    typeof candidate.credential === "string" &&
-    typeof candidate.itemDescription === "string" &&
-    typeof candidate.licensePlate === "string" &&
-    (candidate.method === "code" || candidate.method === "license-plate") &&
-    typeof candidate.plannedArrival === "string"
-  );
-}
 
 const statusLabels: Record<AccessRequest["status"], string> = {
   authorized: "Zugang erteilt",
@@ -88,7 +50,7 @@ const journeySteps = [
   {
     eventType: "exit-scan",
     title: "Abgabe",
-    description: "Fernseher wird am E-Schrott abgegeben.",
+    description: "Elektrogerät wird am E-Schrott abgegeben.",
     icon: "television",
     scene: "dropoff",
   },
@@ -119,23 +81,41 @@ function formatTime(value: string) {
   }).format(new Date(value));
 }
 
-async function request<T>(path: string, options: RequestInit): Promise<T> {
-  const response = await fetch(`${API}${path}`, options);
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(problem?.detail ?? `Anfrage fehlgeschlagen (${response.status}).`);
+async function request(
+  path: string,
+  options: RequestInit,
+  controller: AbortController,
+): Promise<AccessRequest> {
+  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch(`${API}${path}`, { ...options, signal: controller.signal });
+    if (!response.ok) {
+      const problem = (await response.json().catch(() => null)) as { detail?: string } | null;
+      throw new Error(problem?.detail ?? `Anfrage fehlgeschlagen (${response.status}).`);
+    }
+    const result: unknown = await response.json();
+    if (!isAccessRequest(result))
+      throw new Error("Die Antwort konnte nicht gelesen werden. Bitte erneut versuchen.");
+    return result;
+  } catch (error) {
+    if (controller.signal.aborted)
+      throw new Error(
+        "Die Verbindung antwortet nicht. Bitte erneut versuchen; der letzte bestätigte Schritt bleibt erhalten.",
+      );
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return response.json() as Promise<T>;
 }
 
 export function RecyclingAccessShowcase({
   tenantKey,
   site,
-  simulation = false,
+  page = "request",
 }: {
   tenantKey: string;
   site: SiteSummary | null;
-  simulation?: boolean;
+  page?: "request" | "pass" | "simulation";
 }) {
   const [plannedArrival, setPlannedArrival] = useState(tomorrowAtTen);
   const [method, setMethod] = useState<"code" | "license-plate">("license-plate");
@@ -143,59 +123,56 @@ export function RecyclingAccessShowcase({
   const [licensePlate, setLicensePlate] = useState("DEMO-TV-22");
   const [access, setAccess] = useState<AccessRequest | null>(null);
   const [credential, setCredential] = useState("");
-  const [message, setMessage] = useState("Noch keine Zufahrt beantragt.");
+  const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
-  const [receiptOpen, setReceiptOpen] = useState(false);
-  const receiptRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (receiptOpen) receiptRef.current?.showModal();
-    else receiptRef.current?.close();
-  }, [receiptOpen]);
-
+  const router = useRouter();
+  const sceneClipId = useId();
+  const simulation = page === "simulation";
+  const pendingRequest = useRef<AbortController | null>(null);
+  const retry = useRef<{ payload: string; key: string } | null>(null);
+  useEffect(() => () => pendingRequest.current?.abort(), []);
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      try {
-        const stored = window.sessionStorage.getItem(storageKey(tenantKey));
-        if (!stored) return;
-        const state = JSON.parse(stored) as unknown;
-        if (!isStoredAccessState(state)) {
-          window.sessionStorage.removeItem(storageKey(tenantKey));
-          return;
-        }
+      const state = readAccessState(tenantKey);
+      if (state) {
         setAccess(state.access);
         setCredential(state.credential);
         setItemDescription(state.itemDescription);
         setLicensePlate(state.licensePlate);
         setMethod(state.method);
         setPlannedArrival(state.plannedArrival);
-        if (state.access) {
+        if (state.access)
           setMessage(
             state.access.status === "completed"
               ? "Der zuletzt simulierte Besuch ist abgeschlossen."
               : `Zugang ${state.access.reference} wurde in dieser Sitzung wiederhergestellt.`,
           );
-        }
-      } catch {
-        window.sessionStorage.removeItem(storageKey(tenantKey));
-      } finally {
-        setStorageReady(true);
       }
+      setStorageReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [tenantKey]);
-
-  useEffect(() => {
-    if (!storageReady) return;
-    const state: StoredAccessState = {
-      access,
-      credential,
+  function save(nextAccess: AccessRequest | null, nextCredential = credential) {
+    writeAccessState(tenantKey, {
+      access: nextAccess,
+      credential: nextCredential,
       itemDescription,
       licensePlate,
       method,
       plannedArrival,
-    };
-    window.sessionStorage.setItem(storageKey(tenantKey), JSON.stringify(state));
+    });
+  }
+  useEffect(() => {
+    if (storageReady)
+      writeAccessState(tenantKey, {
+        access,
+        credential,
+        itemDescription,
+        licensePlate,
+        method,
+        plannedArrival,
+      });
   }, [
     access,
     credential,
@@ -206,9 +183,33 @@ export function RecyclingAccessShowcase({
     storageReady,
     tenantKey,
   ]);
+  async function post(path: string, body: object) {
+    const payload = JSON.stringify(body);
+    const identity = `${path}:${payload}`;
+    if (retry.current?.payload !== identity)
+      retry.current = { payload: identity, key: crypto.randomUUID() };
+    const controller = new AbortController();
+    pendingRequest.current = controller;
+    try {
+      const result = await request(
+        path,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": retry.current.key },
+          body: payload,
+        },
+        controller,
+      );
+      retry.current = null;
+      return result;
+    } finally {
+      pendingRequest.current = null;
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pendingRequest.current) return;
     if (!site) {
       setMessage("Der Demo-Recyclinghof ist noch nicht geladen.");
       return;
@@ -217,23 +218,21 @@ export function RecyclingAccessShowcase({
     const data = new FormData(form);
     setPending(true);
     try {
-      const created = await request<AccessRequest>("/v1/recycling-access/requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({
-          tenantId: tenantKey,
-          siteId: site.id,
-          plannedArrivalAt: new Date(String(data.get("plannedArrivalAt"))).toISOString(),
-          wasteType: "electronics",
-          itemDescription,
-          identificationMethod: method,
-          syntheticLicensePlate: method === "license-plate" ? licensePlate : null,
-          syntheticDataConfirmed: data.get("syntheticDataConfirmed") === "on",
-        }),
+      const created = await post("/v1/recycling-access/requests", {
+        tenantId: tenantKey,
+        siteId: site.id,
+        plannedArrivalAt: new Date(String(data.get("plannedArrivalAt"))).toISOString(),
+        wasteType: "electronics",
+        itemDescription,
+        identificationMethod: method,
+        syntheticLicensePlate: method === "license-plate" ? licensePlate : null,
+        syntheticDataConfirmed: data.get("syntheticDataConfirmed") === "on",
       });
       const issuedCredential = created.credential ?? created.credentialHint;
       setAccess(created);
       setCredential(issuedCredential);
+      save(created, issuedCredential);
+      router.push(`/${tenantKey}/services/recyclinghof-24-7/zufahrtskarte`);
       setMessage(
         `Zugang ${created.reference} ist ausgestellt. Starten Sie jetzt die Hardware-Simulation.`,
       );
@@ -245,23 +244,19 @@ export function RecyclingAccessShowcase({
   }
 
   async function simulateNext() {
-    if (!access?.nextSimulationEvent) return;
+    if (!access?.nextSimulationEvent || pendingRequest.current) return;
     setPending(true);
     try {
-      const updated = await request<AccessRequest>(
-        `/v1/recycling-access/requests/${access.reference}/simulation-events`,
+      const updated = await post(
+        `/v1/recycling-access/requests/${encodeURIComponent(access.reference)}/simulation-events`,
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-          body: JSON.stringify({
-            accessToken: access.accessToken,
-            eventType: access.nextSimulationEvent,
-            credential,
-          }),
+          accessToken: access.accessToken,
+          eventType: access.nextSimulationEvent,
+          credential,
         },
       );
       setAccess(updated);
-      if (updated.status === "completed") setReceiptOpen(true);
+      save(updated);
       setMessage(updated.events.at(-1)?.label ?? "Simulationsschritt abgeschlossen.");
     } catch (error) {
       setMessage((error as Error).message);
@@ -273,8 +268,9 @@ export function RecyclingAccessShowcase({
   function startNewSimulation() {
     setAccess(null);
     setCredential("");
-    setReceiptOpen(false);
-    setMessage("Noch keine Zufahrt beantragt.");
+    save(null, "");
+    router.push(`/${tenantKey}/services/recyclinghof-24-7`);
+    setMessage("");
   }
 
   const gateOpen = access != null && access.gateState !== "closed";
@@ -295,10 +291,10 @@ export function RecyclingAccessShowcase({
 
   return (
     <section
-      className={`home-section access-showcase ${simulation ? "access-showcase--simulation" : "access-showcase--request"}`}
+      className={`home-section access-showcase ${simulation ? "access-showcase--simulation" : "access-showcase--request"} ${styles.showcase}`}
       id="nachtzugang"
     >
-      <div className="access-showcase__intro">
+      <div className={`access-showcase__intro ${styles.intro}`}>
         <h2 className="section-title">
           <span>
             <Icon name="recycle" />
@@ -306,6 +302,35 @@ export function RecyclingAccessShowcase({
           {simulation ? "24/7-Recyclinghof · Simulation" : "24/7-Zugang zum Recyclinghof"}
         </h2>
 
+        <nav className={styles.steps} aria-label="Schritte des 24/7-Zugangs">
+          <ol>
+            {(
+              [
+                ["request", "Antrag", ""],
+                ["pass", "Zufahrtskarte", "/zufahrtskarte"],
+                ["simulation", "Simulation", "/simulation"],
+              ] as const
+            ).map(([step, label, path], index) => (
+              <li key={step}>
+                {step === "request" || access ? (
+                  <Link
+                    prefetch={false}
+                    aria-current={page === step ? "step" : undefined}
+                    href={`/${tenantKey}/services/recyclinghof-24-7${path}`}
+                  >
+                    <span>{index + 1}</span>
+                    {label}
+                  </Link>
+                ) : (
+                  <span aria-current={page === step ? "step" : undefined}>
+                    <span>{index + 1}</span>
+                    {label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className="simulation-disclaimer">
           <Icon name="info" />
           <p>
@@ -313,18 +338,23 @@ export function RecyclingAccessShowcase({
             Verwenden Sie kein echtes Kennzeichen.
           </p>
         </div>
-        {simulation && (
-          <a className="access-back-link" href={`/${tenantKey}/services/recyclinghof-24-7`}>
-            ← Zur Zufahrtskarte
-          </a>
-        )}
       </div>
 
-      {!simulation && (
-        <div className="access-showcase__grid">
+      {page === "request" && (
+        <div className={styles.request}>
           <Card as="article" className="access-request-card">
-            <div className="access-step-label">1 · Zugang beantragen</div>
             <h3>Was möchten Sie abgeben?</h3>
+            <p className="access-request-status" role="status">
+              {message}
+            </p>
+            {access && (
+              <Link
+                prefetch={false}
+                href={`/${tenantKey}/services/recyclinghof-24-7/zufahrtskarte`}
+              >
+                Zur vorhandenen Zufahrtskarte
+              </Link>
+            )}
             <form className="pilot-form" onSubmit={submit}>
               <label>
                 Recyclinghof
@@ -401,13 +431,16 @@ export function RecyclingAccessShowcase({
                 Ich verwende ausschließlich synthetische Testdaten.
               </label>
               <button disabled={pending || !plannedArrival || !site} type="submit">
-                {pending ? "Wird verarbeitet …" : "Zugang verbindlich simulieren"}
+                {pending ? "Wird verarbeitet …" : "Zufahrtskarte erstellen"}
               </button>
             </form>
           </Card>
-
+        </div>
+      )}
+      {page === "pass" && access && (
+        <div className={styles.pass}>
           <Card as="article" className="access-pass-card">
-            <div className="access-step-label">2 · Digitale Zufahrtskarte</div>
+            <h3>Ihre digitale Zufahrtskarte</h3>
             <p className="access-request-status" role="status">
               {message}
             </p>
@@ -450,14 +483,15 @@ export function RecyclingAccessShowcase({
                 <p className="access-pass-note">
                   Am realen Tor würde dieses Medium durch eine zugelassene Gerätekomponente geprüft.
                 </p>
-                <a
+                <Link
+                  prefetch={false}
                   className="button-link"
                   href={`/${tenantKey}/services/recyclinghof-24-7/simulation`}
                 >
                   {access.status === "completed"
                     ? "Abgeschlossene Simulation ansehen"
                     : "Simulation starten"}
-                </a>
+                </Link>
                 <button className="secondary-button" onClick={startNewSimulation} type="button">
                   Neuen Zugang beantragen
                 </button>
@@ -472,179 +506,147 @@ export function RecyclingAccessShowcase({
           </Card>
         </div>
       )}
-      {simulation && storageReady && !access && (
+      {page !== "request" && storageReady && !access && (
         <Card as="article">
           <h3>Noch kein Zugang vorhanden</h3>
           <p>Bitte zuerst die Zufahrtskarte erstellen.</p>
-          <a className="button-link" href={`/${tenantKey}/services/recyclinghof-24-7`}>
+          <Link
+            prefetch={false}
+            className="button-link"
+            href={`/${tenantKey}/services/recyclinghof-24-7`}
+          >
             Zugang beantragen
-          </a>
+          </Link>
         </Card>
       )}
       {simulation && access && (
-        <Card as="article" className="access-journey" id="nachtzufahrt">
-          <div className="access-journey__head">
-            <div>
-              <h3>Zufahrt Schritt für Schritt</h3>
-            </div>
-            <StatusBadge
-              tone={gateOpen ? "warning" : access?.status === "completed" ? "success" : "neutral"}
-            >
-              {access?.status === "completed"
-                ? "Besuch abgeschlossen"
-                : gateOpen
-                  ? "Schranke geöffnet"
-                  : "Schranke geschlossen"}
-            </StatusBadge>
-          </div>
-
-          <div
-            aria-label="Horizontaler Zeitstrahl der simulierten Zufahrt"
-            className="journey-scroll"
-            tabIndex={0}
-          >
-            <div className="journey-progress" aria-label="Fortschritt der Zufahrt">
-              <span className="journey-progress__track" aria-hidden="true">
-                <i style={{ width: `${journeyProgress}%` }} />
-              </span>
-              {journeySteps.map((step, index) => {
-                const completed =
-                  currentJourneyStep === journeySteps.length || index < currentJourneyStep;
-                const current = index === currentJourneyStep;
-                return (
-                  <div
-                    className={`journey-progress__stop ${completed ? "is-complete" : ""} ${current ? "is-current" : ""}`}
-                    key={step.eventType}
-                  >
-                    <span>{completed ? "✓" : index + 1}</span>
-                    <small>{step.title}</small>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="journey-control" id="nachtzufahrt-aktion" aria-live="polite">
-            <div
-              aria-label={`Aktuelle Zeichentrickszene: ${focusedJourneyStep.description}`}
-              className={`journey-control__scene journey-card__scene--${focusedJourneyStep.scene}`}
-              role="img"
-            >
-              <span className="journey-control__label">
-                Schritt {focusedJourneyIndex + 1} · {focusedJourneyStep.title}
-              </span>
-            </div>
-            <div className="journey-control__panel">
-              <h4>{focusedJourneyStep.description}</h4>
-              <button
-                className="journey-action"
-                disabled={!access?.nextSimulationEvent || pending}
-                onClick={() => void simulateNext()}
-                type="button"
+        <div className={styles.workspace}>
+          <Card as="article" className="access-journey" id="nachtzufahrt">
+            <div className="access-journey__head">
+              <div>
+                <h3>Zufahrt Schritt für Schritt</h3>
+              </div>
+              <StatusBadge
+                tone={gateOpen ? "warning" : access?.status === "completed" ? "success" : "neutral"}
               >
-                {pending
-                  ? "Wird verarbeitet …"
-                  : access?.nextSimulationEvent
-                    ? actionLabels[access.nextSimulationEvent]
-                    : access?.status === "completed"
-                      ? "Simulation abgeschlossen"
-                      : "Zuerst Zugang beantragen"}
-              </button>
-              <div className="journey-live-status">
-                <span aria-hidden="true">
-                  <Icon name={access?.status === "completed" ? "sparkles" : "info"} />
+                {access?.status === "completed"
+                  ? "Besuch abgeschlossen"
+                  : gateOpen
+                    ? "Schranke geöffnet"
+                    : "Schranke geschlossen"}
+              </StatusBadge>
+            </div>
+
+            <div
+              aria-label="Horizontaler Zeitstrahl der simulierten Zufahrt"
+              className="journey-scroll"
+              tabIndex={0}
+            >
+              <div className="journey-progress" aria-label="Fortschritt der Zufahrt">
+                <span className="journey-progress__track" aria-hidden="true">
+                  <i style={{ width: `${journeyProgress}%` }} />
                 </span>
-                <p className="gate-message">
-                  <strong>Unmittelbares Ergebnis</strong>
-                  {message}
-                </p>
+                {journeySteps.map((step, index) => {
+                  const completed =
+                    currentJourneyStep === journeySteps.length || index < currentJourneyStep;
+                  const current = index === currentJourneyStep;
+                  return (
+                    <div
+                      className={`journey-progress__stop ${completed ? "is-complete" : ""} ${current ? "is-current" : ""}`}
+                      key={step.eventType}
+                    >
+                      <span>{completed ? "✓" : index + 1}</span>
+                      <small>{step.title}</small>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          </div>
 
-          {access && (
-            <details className="access-log">
-              <summary>Simulationsprotokoll ({access.events.length} Ereignisse)</summary>
-              <ol className="access-timeline" aria-label="Protokoll der simulierten Zufahrt">
-                {access.events.map((event, index) => (
-                  <li key={`${event.eventType}-${event.occurredAt}`}>
-                    <span>{index + 1}</span>
-                    <div>
-                      <strong>{event.label}</strong>
-                      <small>
-                        {new Intl.DateTimeFormat("de-DE", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        }).format(new Date(event.occurredAt))}{" "}
-                        Uhr
-                      </small>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-          {access?.status === "completed" && (
-            <button type="button" onClick={() => setReceiptOpen(true)}>
-              Beispielrechnung ansehen
-            </button>
-          )}
-        </Card>
+            <div className={styles.control}>
+              <figure className={styles.scene}>
+                <svg
+                  role="img"
+                  aria-label={`${focusedJourneyStep.title}: ${focusedJourneyStep.description}`}
+                  viewBox={`${focusedJourneyIndex * 25} 0 25 50`}
+                  preserveAspectRatio="xMidYMid meet"
+                >
+                  <defs>
+                    <clipPath id={sceneClipId}>
+                      <rect x={focusedJourneyIndex * 25} y="0" width="25" height="50" />
+                    </clipPath>
+                  </defs>
+                  <image
+                    href="/recycling-access-storyboard.jpg"
+                    width="100"
+                    height="50"
+                    clipPath={`url(#${sceneClipId})`}
+                  />
+                </svg>
+                <figcaption>
+                  Schritt {focusedJourneyIndex + 1} · {focusedJourneyStep.title}
+                </figcaption>
+              </figure>
+              <div className={styles.controls}>
+                <h4>{focusedJourneyStep.description}</h4>
+                <button
+                  className="journey-action"
+                  disabled={!access?.nextSimulationEvent || pending}
+                  onClick={() => void simulateNext()}
+                  type="button"
+                >
+                  {pending
+                    ? "Wird verarbeitet …"
+                    : access?.nextSimulationEvent
+                      ? actionLabels[access.nextSimulationEvent]
+                      : access?.status === "completed"
+                        ? "Simulation abgeschlossen"
+                        : "Zuerst Zugang beantragen"}
+                </button>
+                <div className="journey-live-status">
+                  <span aria-hidden="true">
+                    <Icon name={access?.status === "completed" ? "sparkles" : "info"} />
+                  </span>
+                  <p className="gate-message" role="status">
+                    <strong>Unmittelbares Ergebnis</strong>
+                    {message}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {access && (
+              <details className="access-log">
+                <summary>Simulationsprotokoll ({access.events.length} Ereignisse)</summary>
+                <ol className="access-timeline" aria-label="Protokoll der simulierten Zufahrt">
+                  {access.events.map((event, index) => (
+                    <li key={`${event.eventType}-${event.occurredAt}`}>
+                      <span>{index + 1}</span>
+                      <div>
+                        <strong>{event.label}</strong>
+                        <small>
+                          {new Intl.DateTimeFormat("de-DE", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          }).format(new Date(event.occurredAt))}{" "}
+                          Uhr
+                        </small>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            {access.status === "completed" && (
+              <button type="button" className="secondary-button" onClick={startNewSimulation}>
+                Neue Zufahrt beantragen
+              </button>
+            )}
+          </Card>
+          <RecyclingDocuments access={access} />
+        </div>
       )}
-      <dialog
-        className="example-invoice"
-        ref={receiptRef}
-        onCancel={() => setReceiptOpen(false)}
-        onClose={() => setReceiptOpen(false)}
-        aria-labelledby="invoice-title"
-      >
-        <h2 id="invoice-title">Beispielrechnung</h2>
-        <p>
-          <strong>Demo-Beleg · keine Zahlungsforderung</strong>
-        </p>
-        <dl>
-          <div>
-            <dt>Belegnummer</dt>
-            <dd>RE-{access?.reference}</dd>
-          </div>
-          <div>
-            <dt>Leistung</dt>
-            <dd>Nachtzugang · {access?.siteName}</dd>
-          </div>
-          <div>
-            <dt>Abgabe</dt>
-            <dd>{access?.itemDescription}</dd>
-          </div>
-        </dl>
-        <table>
-          <caption>Synthetische Beispielabrechnung</caption>
-          <tbody>
-            <tr>
-              <th>Servicepauschale netto</th>
-              <td>4,20 €</td>
-            </tr>
-            <tr>
-              <th>Beispiel-Umsatzsteuer 19 %</th>
-              <td>0,80 €</td>
-            </tr>
-            <tr>
-              <th>Gesamt brutto</th>
-              <td>
-                <strong>5,00 €</strong>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="invoice-integration">
-          <strong>Vorgesehener Folgeprozess:</strong> Dieser Beleg wird über die
-          RegioConnect-Schnittstelle als FI-Beleg nach SAP überführt. In dieser Demo wird die
-          Übergabe nur dargestellt; es wird kein SAP-Beleg gebucht.
-        </p>
-        <button type="button" onClick={() => setReceiptOpen(false)}>
-          Beispielrechnung schließen
-        </button>
-      </dialog>
     </section>
   );
 }

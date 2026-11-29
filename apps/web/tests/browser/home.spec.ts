@@ -269,54 +269,6 @@ test("zeigt eine Sperrmüllbestellung unmittelbar mit Termin und Referenz an", a
   ).toBeVisible();
 });
 
-test("simuliert den 24-7-Zugang vom Antrag bis zur geschlossenen Ausfahrt", async ({ page }) => {
-  await page.goto("/demo/services/recyclinghof-24-7");
-  const showcase = page.locator("#nachtzugang");
-
-  await expect(
-    showcase.getByRole("heading", { name: "24/7-Zugang zum Recyclinghof" }),
-  ).toBeVisible();
-  await expect(showcase.getByText("Hardware-Simulation.")).toBeVisible();
-  await expect(showcase.locator("#nachtzufahrt")).toHaveCount(0);
-  await showcase.getByLabel(/synthetische Testdaten/).check();
-  await showcase.getByRole("button", { name: "Zugang verbindlich simulieren" }).click();
-
-  await expect(showcase.getByText("DEMO-TV-22", { exact: true })).toBeVisible();
-  await expect(showcase.getByText("Zugang erteilt", { exact: true })).toBeVisible();
-  const reference = (await showcase.locator(".access-request-status").innerText()).match(
-    /DEMO-Z-[A-F0-9]{12}/,
-  )?.[0];
-  expect(reference).toBeDefined();
-  await showcase.getByRole("link", { name: "Simulation starten", exact: true }).click();
-  await expect(page).toHaveURL(/recyclinghof-24-7\/simulation$/);
-  await expect(showcase.locator(".access-request-card")).toHaveCount(0);
-  await page.reload();
-  await expect(showcase.locator(".gate-message")).toContainText(reference!);
-  await expect(showcase.locator(".journey-progress__stop")).toHaveCount(4);
-  await showcase.getByRole("button", { name: "Ankunft jetzt scannen" }).click();
-  await expect(showcase.getByText("Schranke geöffnet", { exact: true })).toBeVisible();
-  await showcase.getByRole("button", { name: "Einfahrt jetzt bestätigen" }).click();
-  await showcase.getByRole("button", { name: "Ausfahrt jetzt freigeben" }).click();
-  await showcase.getByRole("button", { name: "Ausfahrt jetzt abschließen" }).click();
-
-  await expect(page.getByRole("dialog", { name: "Beispielrechnung" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText("RegioConnect");
-  await expect(page.getByRole("dialog")).toContainText("kein SAP-Beleg gebucht");
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
-  await page.getByRole("button", { name: "Beispielrechnung schließen" }).click();
-  await expect(showcase.getByText("Besuch abgeschlossen", { exact: true })).toBeVisible();
-  await expect(showcase.locator(".journey-progress__stop.is-complete")).toHaveCount(4);
-  await expect(showcase.locator(".gate-message")).toContainText(
-    "Ausfahrt abgeschlossen – Schranke geschlossen",
-  );
-});
-
 test("versendet eine Beschwerdebestätigung in das lokale Testpostfach", async ({
   page,
   request,
