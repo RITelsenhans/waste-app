@@ -9,6 +9,7 @@ import type { TenantConfig } from "../lib/tenant-config";
 import { ContainerShopShowcase } from "./container-shop-showcase";
 import { RecyclingAccessShowcase } from "./recycling-access-showcase";
 import { SiteHeader } from "./site-header";
+import { MunicipalitySwitcher } from "./municipality-switcher";
 import { WasteSortingShowcase } from "./waste-sorting-showcase";
 
 type Address = { id: string; displayLabel: string };
@@ -1332,6 +1333,7 @@ export function CitizenPilot({
               <a href={`/${tenantKey}/services/maengel/new`}>Problem melden</a>
             )}
           </nav>
+          <MunicipalitySwitcher config={config} tenantKey={tenantKey} />
         </div>
       </footer>
       <nav className="mobile-nav" aria-label="Mobile Hauptnavigation">

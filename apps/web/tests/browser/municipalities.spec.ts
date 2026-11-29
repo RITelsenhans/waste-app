@@ -114,17 +114,43 @@ test("veröffentlicht Funktionsänderungen nur für die gewählte Kommune", asyn
   }
 });
 
-test("Logo und Kommunenauswahl überlagern sich auf schmalen Displays nicht @visual", async ({
+test("hält Logo und Kommunenauswahl im Footer bei allen Breiten zugänglich @visual", async ({
   page,
-}) => {
-  for (const width of [320, 412, 768, 1280]) {
+}, testInfo) => {
+  for (const width of [320, 412, 768, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/lindenstadt");
-    const logo = await page.locator(".brand-logo").boundingBox();
-    const selection = await page.getByLabel("Kommune auswählen").boundingBox();
+    const header = page.getByRole("banner");
+    const footer = page.getByRole("contentinfo");
+    await expect(header.getByLabel("Kommune auswählen")).toHaveCount(0);
+    const selection = footer.getByLabel("Kommune auswählen");
+    await expect(selection).toBeVisible();
+    const logo = await header.locator(".brand-logo").boundingBox();
     expect(logo).not.toBeNull();
-    expect(selection).not.toBeNull();
-    expect(logo!.x + logo!.width).toBeLessThanOrEqual(selection!.x);
-    expect(selection!.x + selection!.width).toBeLessThanOrEqual(width);
+    expect(logo!.x).toBeGreaterThanOrEqual(0);
+    expect(logo!.x + logo!.width).toBeLessThanOrEqual(width);
+    await selection.scrollIntoViewIfNeeded();
+    const box = await selection.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(box).not.toBeNull();
+    expect(footerBox).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    expect(box!.y).toBeGreaterThanOrEqual(footerBox!.y);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(footerBox!.y + footerBox!.height);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await selection.focus();
+    await expect(selection).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width <= 768) {
+      const mobileNav = await page
+        .getByRole("navigation", { name: "Mobile Hauptnavigation" })
+        .boundingBox();
+      expect(mobileNav).not.toBeNull();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(mobileNav!.y);
+    }
+    if (width === 320 && testInfo.project.name === "chromium-desktop") {
+      await page.screenshot({ path: testInfo.outputPath("footer-mobile.png") });
+    }
   }
 });

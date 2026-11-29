@@ -46,6 +46,13 @@ test("verlinkt die fünf Kernaufgaben stabil und markiert die aktive Seite", asy
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Entsorgungsmöglichkeiten in Ihrer Nähe",
   );
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const heading = page.getByRole("heading", { level: 1 });
+  const headingSize = await heading.evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+  }));
+  expect(headingSize.height).toBeLessThanOrEqual(headingSize.lineHeight + 1);
 });
 
 test("lädt die kompakte personalisierte Aachen-Pilotstartseite", async ({ page }) => {
