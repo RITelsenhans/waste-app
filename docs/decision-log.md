@@ -98,6 +98,8 @@ Stand: 28. November 2026
 
 | D-074 | Bürgerservices werden kompakter; Drei-Monats-Kalender zuerst, gezielte Verpackungslinks, editierbare Problemvorlagen und Sperrmüll-Abholadresse, kommunale Container-Beispielpreise und separate 24/7-Simulation mit Demo-Rechnung. Eigene Fotos werden auf ausdrücklichen Nutzerwunsch ausschließlich lokal im Browser ausgewertet. | Bestehende Architektur bleibt erhalten. Erkennung liefert bestätigungspflichtige Vorschläge, keine Entsorgungsgarantie; kein Foto-Upload und keine echte SAP-Buchung. Modell-/Runtime-Download wird erläutert. Schadstoffmobil bleibt vorgeschlagener Folgeauftrag. Siehe ADR-0015. |
 
+| D-075 | Auf Nutzerwunsch wird die gemeinsame maximale Inhaltsbreite von 76 auf 90 rem erweitert. Seitenüberschriften nutzen die verfügbare Breite ohne künstliche Zeilenbegrenzung. Die öffentliche Kommunenauswahl wechselt aus der Kopfzeile in den Footer; kurze Bürgerseiten füllen die Bildschirmhöhe, lange Seiten scrollen weiterhin natürlich. | Entlastet Navigation und Inhalte nach der Kompaktierung. Ersetzt die Breitenvorgabe aus Produktspezifikation 4.5; Auswahl, Mandantenwechsel, mobile Navigation und barrierefreier Textumbruch bleiben erhalten. Keine neue Architektur oder Abhängigkeit. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:

@@ -91,3 +91,42 @@ test("bietet eigene lokale Fotos mit verständlicher Dateiprüfung", async ({ pa
   await page.getByRole("button", { name: "Beispielfotos", exact: true }).click();
   await expect(page.getByRole("button", { name: "Beispielfoto prüfen" })).toBeVisible();
 });
+
+test("nutzt die zusätzliche Breite und hält den Footer unter kurzen und langen Seiten @visual", async ({
+  page,
+}, testInfo) => {
+  for (const viewport of [
+    { width: 1366, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/demo/services");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByLabel("Kommune auswählen")).toBeVisible();
+    const footerBox = await footer.boundingBox();
+    expect(footerBox).not.toBeNull();
+    expect(Math.abs(footerBox!.y + footerBox!.height - viewport.height)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(viewport.height);
+    const content = await page.locator(".header-inner").boundingBox();
+    expect(content).not.toBeNull();
+    expect(content!.width).toBeGreaterThan(1216);
+    expect(content!.width).toBeLessThanOrEqual(1440);
+    if (testInfo.project.name === "chromium-desktop") {
+      await page.screenshot({
+        path: testInfo.outputPath(`services-${viewport.width}.png`),
+        fullPage: true,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 600 });
+  await page.goto("/demo");
+  await expect(page.getByRole("contentinfo").getByLabel("Kommune auswählen")).toBeVisible();
+  const main = await page.getByRole("main").boundingBox();
+  const footer = await page.getByRole("contentinfo").boundingBox();
+  expect(main).not.toBeNull();
+  expect(footer).not.toBeNull();
+  expect(footer!.y).toBeGreaterThanOrEqual(main!.y + main!.height - 1);
+  expect(footer!.y + footer!.height).toBeGreaterThan(600);
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("contentinfo").getByLabel("Kommune auswählen")).toBeInViewport();
+});
