@@ -19,11 +19,11 @@ async function loadTenant(tenant: string): Promise<TenantConfig> {
 export async function TenantViewPage({
   params,
   view,
-  accessSimulation = false,
+  accessPage = "request",
 }: {
   params: Promise<{ tenant: string }>;
   view: CitizenView;
-  accessSimulation?: boolean;
+  accessPage?: "request" | "pass" | "simulation";
 }) {
   const { tenant } = await params;
   const config = await loadTenant(tenant);
@@ -34,7 +34,7 @@ export async function TenantViewPage({
       config={config}
       tenantKey={tenant}
       view={view}
-      accessSimulation={accessSimulation}
+      accessPage={accessPage}
     />
   );
 }

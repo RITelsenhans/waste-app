@@ -1,6 +1,6 @@
 # Decision Log
 
-Stand: 28. November 2026
+Stand: 29. November 2026
 
 ## Fehlende Voraussetzungen
 
@@ -99,6 +99,8 @@ Stand: 28. November 2026
 | D-074 | Bürgerservices werden kompakter; Drei-Monats-Kalender zuerst, gezielte Verpackungslinks, editierbare Problemvorlagen und Sperrmüll-Abholadresse, kommunale Container-Beispielpreise und separate 24/7-Simulation mit Demo-Rechnung. Eigene Fotos werden auf ausdrücklichen Nutzerwunsch ausschließlich lokal im Browser ausgewertet. | Bestehende Architektur bleibt erhalten. Erkennung liefert bestätigungspflichtige Vorschläge, keine Entsorgungsgarantie; kein Foto-Upload und keine echte SAP-Buchung. Modell-/Runtime-Download wird erläutert. Schadstoffmobil bleibt vorgeschlagener Folgeauftrag. Siehe ADR-0015. |
 
 | D-075 | Auf Nutzerwunsch wird die gemeinsame maximale Inhaltsbreite von 76 auf 90 rem erweitert. Seitenüberschriften nutzen die verfügbare Breite ohne künstliche Zeilenbegrenzung. Die öffentliche Kommunenauswahl wechselt aus der Kopfzeile in den Footer; kurze Bürgerseiten füllen die Bildschirmhöhe, lange Seiten scrollen weiterhin natürlich. | Entlastet Navigation und Inhalte nach der Kompaktierung. Ersetzt die Breitenvorgabe aus Produktspezifikation 4.5; Auswahl, Mandantenwechsel, mobile Navigation und barrierefreier Textumbruch bleiben erhalten. Keine neue Architektur oder Abhängigkeit. |
+
+| D-076 | Der 24/7-Pilot trennt Antrag, digitale Zufahrtskarte und Simulation in drei Routen. Szenen werden vollständig im Hochformat gezeigt. Zugangsschein, Abgabeprotokoll und Beispielrechnung entstehen sichtbar rechts neben dem Ablauf, mobil darunter; kein automatisch blockierendes Rechnungsfenster. | Nutzerkorrektur vom 29. November 2026 ersetzt die Popup-Darstellung aus D-074. Fehlerhafte Sitzungsdaten werden verworfen; gesperrter Sitzungsspeicher und ausbleibende Antworten blockieren die Navigation nicht. Wiederholungen nutzen denselben Idempotenzschlüssel. Gezielte WebKit-iPhone-Prüfungen ergänzen Chromium; ein Nachweis auf dem konkreten TestFlight-Gerät bleibt davon zu unterscheiden. |
 
 ## Offene Entscheidungen
 
