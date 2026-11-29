@@ -3665,8 +3665,14 @@ button:hover,
   }
 
   .footer-inner .municipality-switcher {
+    /* WebKit overflows native selects in a wrapping flex row at large text sizes. */
+    display: block;
     width: min(100%, 18rem);
-    gap: var(--spacing-xs);
+  }
+
+  .footer-inner .municipality-switcher small {
+    display: block;
+    margin-bottom: var(--spacing-xs);
   }
 
   .site-footer {

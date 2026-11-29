@@ -45,4 +45,7 @@ test("zeigt die mobilen Schnellaktionen direkt und hält die Adressauswahl im Fo
     document.documentElement.style.fontSize = "200%";
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByLabel("Kommune auswählen").selectOption("lindenstadt");
+  await expect(page).toHaveURL(/\/lindenstadt$/);
+  await expect(page.getByLabel("Kommune auswählen")).toHaveValue("lindenstadt");
 });
