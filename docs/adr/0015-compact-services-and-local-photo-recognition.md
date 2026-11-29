@@ -18,7 +18,7 @@ Ungültige gespeicherte Vorgänge werden nicht gerendert. Bei gesperrtem Sitzung
 
 ## Ergänzung zur Bedienbarkeit vom 29. November 2026 (D-077)
 
-Die Auswahl der Abholadresse erklärt direkt, dass sie Termine und örtliche Hinweise bestimmt. Die mobile Hauptnavigation erhält 12 CSS-Pixel Mindestabstand nach unten und seitlich sowie zusätzliche Safe-Area-Abstände, soweit die WebView sie meldet. Der Seiteninhalt und der Scrollbereich für Tastaturfokus reservieren entsprechend Platz.
+Die Auswahl der Abholadresse erklärt direkt, dass sie Termine und örtliche Hinweise bestimmt. Der große Adresswechsel-Button entfällt auf der Startkarte; „Abholadresse ändern“ ist über den Footer erreichbar. Mobil bestimmt der Inhalt die Höhe der Startkarte, damit die vier Schnellaktionen früher sichtbar sind. Die Desktop-Gestaltung bleibt erhalten. Die mobile Hauptnavigation erhält 12 CSS-Pixel Mindestabstand nach unten und seitlich sowie zusätzliche Safe-Area-Abstände, soweit die WebView sie meldet. Der Seiteninhalt und der Scrollbereich für Tastaturfokus reservieren entsprechend Platz.
 
 Auf der Zufahrtskarte ersetzt „Buchung abschließen“ den erneuten Antrag. Der Zugang ist bereits nach dem Antrag serverseitig gespeichert. Diese Aktion bestätigt den Abschluss in der Oberfläche und bietet den Rückweg zu den Services; sie erstellt keinen zweiten Zugang und simuliert keine Ein-/Ausfahrt. Die Simulation bleibt freiwillig zugänglich. Bei erneutem Öffnen bleibt die vorhandene Zufahrtskarte verfügbar. Die Abschlussanzeige selbst ist ein lokaler Anzeigezustand und kein zusätzlicher fachlicher Status.
 

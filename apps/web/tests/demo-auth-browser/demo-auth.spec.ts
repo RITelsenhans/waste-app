@@ -71,6 +71,34 @@ test("meldet die Sitzung wieder ab", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fdemo$/);
 });
 
+test("zeigt mobile Schnellaktionen auch mit Sitzungsleiste oberhalb der Navigation", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await logIn(page);
+  await expect(page.locator(".collection-address")).toHaveText("Musterstraße 12, 52062 Aachen");
+  await page.screenshot({ path: testInfo.outputPath("startseite-desktop.png") });
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const navigation = await page
+      .getByRole("navigation", { name: "Mobile Hauptnavigation" })
+      .boundingBox();
+    const actions = page.getByRole("navigation", { name: "Schnellaktionen" });
+    expect(navigation).not.toBeNull();
+    for (const action of await actions.getByRole("link").all()) {
+      const box = await action.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(navigation!.y);
+    }
+    await page.screenshot({
+      path: testInfo.outputPath(`startseite-angemeldet-${viewport.width}.png`),
+    });
+  }
+});
+
 test("verweigert manipulierte und abgelaufene Cookies", async ({ context, page }) => {
   await context.addCookies([
     {

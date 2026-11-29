@@ -534,7 +534,17 @@ export function CitizenPilot({
         view={view}
       />
       <main id="main-content" tabIndex={-1}>
-        <p className="live-message" role="status">
+        <p
+          className={
+            view === "home" &&
+            features.calendar &&
+            address &&
+            message === `${address.displayLabel} ist ausgewählt.`
+              ? "visually-hidden"
+              : "live-message"
+          }
+          role="status"
+        >
           {message}
         </p>
         {view !== "home" && !isServiceView(view) && (
@@ -627,9 +637,6 @@ export function CitizenPilot({
                 <p className="collection-address">
                   {address?.displayLabel ?? "Noch keine Adresse gewählt"}
                 </p>
-                <a className="button-link" href="#adresse">
-                  Abholadresse ändern
-                </a>
               </Card>
             ) : (
               <Card as="article" className="collection-hero">
@@ -679,7 +686,7 @@ export function CitizenPilot({
                         <Icon name="recycle" />
                       </span>
                       <strong>24/7-Zugang</strong>
-                      <small>Tor-Simulation starten</small>
+                      <small>Zufahrt buchen</small>
                     </a>
                   )}
                 </nav>
@@ -1338,7 +1345,7 @@ export function CitizenPilot({
           </p>
           <nav aria-label="Fußnavigation">
             {features.notices && <a href={`/${tenantKey}#hinweise`}>Hinweise</a>}
-            <a href={`/${tenantKey}#adresse`}>Abholadresse</a>
+            <a href={`/${tenantKey}#adresse`}>Abholadresse ändern</a>
             {features.defectCases && (
               <a href={`/${tenantKey}/services/maengel/new`}>Problem melden</a>
             )}

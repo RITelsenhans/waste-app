@@ -10,7 +10,11 @@ export default defineConfig({
   fullyParallel: true,
   outputDir: "build/playwright-results",
   projects: [
-    { name: "webkit-iphone", testMatch: "**/recycling.spec.ts", use: { ...devices["iPhone 13"] } },
+    {
+      name: "webkit-iphone",
+      testMatch: ["**/recycling.spec.ts", "**/home-layout.spec.ts"],
+      use: { ...devices["iPhone 13"] },
+    },
     {
       name: "chromium-desktop",
       use: {
