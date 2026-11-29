@@ -3,6 +3,12 @@ import { expect, test } from "@playwright/test";
 test("zeigt die mobilen Schnellaktionen direkt und hält die Adressauswahl im Footer erreichbar", async ({
   page,
 }, testInfo) => {
+  // The address is available before its collection dates; measure the loaded page.
+  await page.route("**/v1/addresses/*/collections?*", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ response });
+  });
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 320, height: 720 },
@@ -10,6 +16,9 @@ test("zeigt die mobilen Schnellaktionen direkt und hält die Adressauswahl im Fo
     await page.setViewportSize(viewport);
     await page.goto("/demo");
     await expect(page.locator(".collection-address")).toHaveText("Musterstraße 12, 52062 Aachen");
+    await expect(page.locator('main > [role="status"]')).toHaveText(
+      "Musterstraße 12, 52062 Aachen ist ausgewählt.",
+    );
     const actions = page.getByRole("navigation", { name: "Schnellaktionen" });
     await expect(actions.getByRole("link")).toHaveCount(4);
     const navigation = await page

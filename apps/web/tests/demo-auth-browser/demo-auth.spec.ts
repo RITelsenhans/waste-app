@@ -77,6 +77,9 @@ test("zeigt mobile Schnellaktionen auch mit Sitzungsleiste oberhalb der Navigati
   await page.setViewportSize({ width: 1366, height: 768 });
   await logIn(page);
   await expect(page.locator(".collection-address")).toHaveText("Musterstraße 12, 52062 Aachen");
+  await expect(page.locator('main > [role="status"]')).toHaveText(
+    "Musterstraße 12, 52062 Aachen ist ausgewählt.",
+  );
   await page.screenshot({ path: testInfo.outputPath("startseite-desktop.png") });
   for (const viewport of [
     { width: 390, height: 844 },
