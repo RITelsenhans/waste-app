@@ -121,6 +121,11 @@ test("schließt die Buchung ohne simulierte Einfahrt ab und erhält die Zufahrts
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );
+  // Exercise a common fallback font as well as the platform's default system font.
+  await page.addStyleTag({ content: "body { font-family: Arial, sans-serif; }" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
   await page.getByRole("link", { name: "Zu den Services", exact: true }).click();
   await expect(page).toHaveURL(/\/services$/);
   await page.goto("/demo/services/recyclinghof-24-7/zufahrtskarte");
