@@ -159,12 +159,12 @@ export function CitizenPilot({
   config,
   tenantKey,
   view = "home",
-  accessSimulation = false,
+  accessPage = "request",
 }: {
   config: TenantConfig;
   tenantKey: string;
   view?: CitizenView;
-  accessSimulation?: boolean;
+  accessPage?: "request" | "pass" | "simulation";
 }) {
   const features = config.enabledFeatures;
   const [addressQuery, setAddressQuery] = useState("");
@@ -1125,7 +1125,7 @@ export function CitizenPilot({
         )}
         {view === "access" && config.enabledFeatures.recyclingAccessShowcase && (
           <RecyclingAccessShowcase
-            simulation={accessSimulation}
+            page={accessPage}
             site={sites.find((site) => site.id === "site-north") ?? sites[0] ?? null}
             tenantKey={tenantKey}
           />

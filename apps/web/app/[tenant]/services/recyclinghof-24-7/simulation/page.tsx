@@ -5,5 +5,5 @@ export default function RecyclingSimulationPage({
 }: {
   params: Promise<{ tenant: string }>;
 }) {
-  return <TenantViewPage params={params} view="access" accessSimulation />;
+  return <TenantViewPage params={params} view="access" accessPage="simulation" />;
 }

@@ -38,3 +38,7 @@ erkennbare Accessibility-Verstöße sind reproduzierbar geschützt. Das ersetzt 
 verbindliche Matrix aus aktuellen und vorherigen Browserhauptversionen noch 200-%-Zoom,
 High Contrast, Screenreader- und inklusive Nutzertests. Diese Freigaben bleiben im
 Fragenkatalog offen.
+
+## Ergänzung vom 29. November 2026
+
+Für den gemeldeten 24/7-Appfehler ergänzt D-076 einen gezielten WebKit-Lauf mit iPhone-Viewport (`recycling.spec.ts`) in der bestehenden Browserprüfung. Er prüft Ablauf, Darstellung und Fehlerbehandlung; Chromium bleibt für den übrigen Webumfang gesetzt. Die bestehende Playwright-Abhängigkeit wird wiederverwendet. Das ist kein Nachweis für die konkrete native TestFlight-Hülle oder ein physisches iPhone.
