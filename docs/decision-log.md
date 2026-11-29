@@ -104,6 +104,8 @@ Stand: 29. November 2026
 
 | D-077 | Der Adresswechsel für Termine und Hinweise wird erklärt und aus der Startkarte in den Footer verlagert. Die mobile Startkarte wird niedriger, damit Schnellaktionen direkt erreichbar sind. Die mobile Navigation erhält Abstand zu Geräte-Ecken und Home-Indikator. Die Zufahrtskarte bietet „Buchung abschließen“ und eine freiwillige Simulation; die Simulationsansicht nutzt kleinere vollständige Bilder und kompakte Belege. | Nutzerkorrektur vom 29. November 2026. Der Abschluss bestätigt den bereits gespeicherten Demo-Zugang und löst keine Scannerereignisse aus. Preisdetails bleiben aufklappbar; Vergrößerung und kleine Bildschirme dürfen natürlich scrollen. Automatische Accessibility-Prüfungen bleiben von einer manuellen Barrierefreiheitsabnahme zu unterscheiden. |
 
+| D-078 | Die mobile Hauptnavigation erhält auf Nutzerwunsch eine kräftig blaue Fläche mit weißen Symbolen und Beschriftungen. Der aktive Bereich wird als helle Fläche mit blauem Inhalt hervorgehoben. Die Farben werden als gemeinsame Design Tokens geführt. | Verbessert die Erkennbarkeit der unteren Bedienleiste in der internen App-Demo und mobilen Webansicht. Bestehende Geräteabstände, Bedienziele und Desktopnavigation bleiben erhalten; Fokuszustände und Farbkontraste werden berücksichtigt. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:

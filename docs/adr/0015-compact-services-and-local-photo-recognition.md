@@ -24,6 +24,10 @@ Auf der Zufahrtskarte ersetzt „Buchung abschließen“ den erneuten Antrag. De
 
 Die Simulationsbilder werden vollständig, aber abhängig von der Bildschirmhöhe kleiner angezeigt. Die ersten beiden Belege stehen auf größeren Bildschirmen nebeneinander; der Rechnungsbetrag und der SAP-Hinweis bleiben sofort sichtbar, Preisdetails sind aufklappbar. Ziel ist die vollständige Standardansicht bei 1366 × 768 ohne Seitenscrollen. Bei kleinen Bildschirmen, vergrößertem Text und aufgeklappten Details bleibt natürliches Scrollen möglich; Inhalte werden nicht abgeschnitten.
 
+### Kontrast der mobilen Navigation (D-078)
+
+Die untere mobile Hauptnavigation erhält eine gemeinsame blaue Fläche mit weißen Symbolen und Beschriftungen. Der aktive Bereich besitzt eine helle Fläche und blauen Inhalt. Innen liegende, kontrastreiche Fokusringe bleiben sichtbar; die bestehende Höhe und der Abstand zu den Geräteecken bleiben erhalten. Die Farbwerte liegen in den Design Tokens und gelten für beide Demo-Kommunen unabhängig von deren übrigen Markenfarben. Die Desktopnavigation bleibt unverändert.
+
 ## Fotoerkennung und Datenschutz
 
 Die vom Nutzer gewählte Richtung ist ausdrücklich **lokal im Browser, ohne Versand der Fotos**. Eigene Fotos und die drei festen Demo-Zuordnungen sind getrennt wählbar. Eigene Bilder werden mit `@huggingface/transformers` 4.3.2 und dem quantisierten CLIP-Modell `Xenova/clip-vit-base-patch32` verarbeitet. Die Modellrevision ist auf `6b7c523703ae26e39be4b03774966f8571c7f523` festgelegt. Ein Web Worker mit einthreadigem WASM hält die Oberfläche bedienbar; WebGPU und native Node-Ausführung sind nicht erforderlich.
