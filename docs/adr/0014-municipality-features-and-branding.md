@@ -16,6 +16,14 @@ Logos stammen aus einem begrenzten lokalen Katalog. Es gibt keine externen Logo-
 
 Web-Routen, Navigation, Startseitenkarten und Datenabrufe berücksichtigen dieselben Schalter. Ein Kommunenwechsel verwirft den bisherigen Oberflächenzustand; lokale Adress-/Filterwerte bleiben pro Kommune getrennt. Der getrennte Vite-/Capacitor-Technikpilot erhält Auswahl, Logo, Farben und getrennte Adresseinstellungen sowie die Kalendersperre. Die gehostete TestFlight-Vorführungsvariante übernimmt die Webansicht; eine neue native Binärdatei wird in diesem Auftrag nicht verteilt.
 
+## Ergänzung: kommunale Flächenfarben vom 29. November 2026 (D-079)
+
+`surfaceColor` (Standard Mint `#C8F1ED`) und `highlightColor` (Standard Gelb `#FFE36B`) ergänzen das Branding und die geschützte Kommunenpflege. Die beiden hellen Töne prägen Grundfläche, Startkarte, Serviceflächen und dekorative Symbole. Die Pflege zeigt fünf Farbkombinationen, zwei individuelle Farbwähler und eine Vorschau mit denselben Verlaufdefinitionen wie die Bürgeransicht. Erst „Kommunenprofil speichern“ veröffentlicht die Änderung; geöffnete Ansichten übernehmen sie beim Neuladen. Die gehostete TestFlight-Demo übernimmt die Webgestaltung, der getrennte Technikpilot erhält dieselben Farbvariablen im Quellcode.
+
+Flyway V15 ergänzt zwei nullable Spalten, ohne vorhandene Profile zu überschreiben. Optionale Eingabefelder lassen ältere Clients weiterarbeiten und erhalten ausgelassene Werte. Die öffentliche Konfiguration liefert wirksame Standardfarben, solange keine eigenen Werte gespeichert wurden. Neue Clients verwenden auch bei einer älteren API die Standardfarben. Es werden ausschließlich sechsstellige HEX-Farben angenommen, keine frei eingegebenen CSS-Verläufe oder URLs. Beide Flächenfarben benötigen serverseitig und in der Pflege mindestens 4,5:1 Kontrast zum dunklen Text `#536174`; daraus werden nur hellere Mischungen mit Weiß gebildet. Farbige Überschriften verwenden bei zu geringem Flächenkontrast die dunkle Standardschrift.
+
+Grundfarben für Abfallarten (zum Beispiel Gelber Sack), Statusmeldungen und die kontrastreiche blaue Navigation bleiben ihrer Funktion zugeordnet. Die Erweiterung verändert keine Berechtigungen oder Funktionsschalter. Integrationstests prüfen Speicherung, Kommunentrennung, ausgelassene Felder, ungültige Farben und Updates bestehender Datenbanken. Browsertests prüfen Vorschau, Veröffentlichung, erneutes Laden und Lesbarkeit einer eigenen Kombination auf Desktop und Mobilgerät. Eine vollständige manuelle Barrierefreiheitsabnahme bleibt offen.
+
 ## Grenzen und Anschluss
 
 Die bereits in der Railway-Vorschau angewandte V12 bleibt unverändert. V13 entfernt ausschließlich die initialen Aachen-Funktionswerte, solange noch keine Kommunenpflege protokolliert ist. Bewusst gespeicherte Einstellungen und Lindenstadt bleiben erhalten. Damit funktionieren frische Installationen und Updates bestehender Vorschauen ohne Eingriff in die Migrationshistorie.

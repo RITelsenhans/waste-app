@@ -106,6 +106,8 @@ Stand: 29. November 2026
 
 | D-078 | Die mobile Hauptnavigation erhält auf Nutzerwunsch eine kräftig blaue Fläche mit weißen Symbolen und Beschriftungen. Der aktive Bereich wird als helle Fläche mit blauem Inhalt hervorgehoben. Die Farben werden als gemeinsame Design Tokens geführt. | Verbessert die Erkennbarkeit der unteren Bedienleiste in der internen App-Demo und mobilen Webansicht. Bestehende Geräteabstände, Bedienziele und Desktopnavigation bleiben erhalten; Fokuszustände und Farbkontraste werden berücksichtigt. |
 
+| D-079 | Grundfläche (bisher Mint) und Verlaufsfarbe (bisher Gelb) werden je Kommune zusätzlich zu Primär- und Informationsfarbe gepflegt. Die Pflege bietet fünf Kombinationen, individuelle Farbwähler und eine sofortige Vorschau; gespeichert und veröffentlicht wird mit dem bestehenden Profil-Button. | Ergänzt die ausdrücklich gewünschte kommunale Gestaltung. Zwei optionale HEX-Werte werden in PostgreSQL gespeichert; fehlende Werte behalten vorhandene Einstellungen bzw. die Standardfarben. Helle Flächen benötigen mindestens 4,5:1 Kontrast zum dunklen Text. Getrennte Kommunen, abwärtskompatible Updates und die Migration werden geprüft; siehe ADR-0014. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:

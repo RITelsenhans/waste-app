@@ -26,6 +26,8 @@ data class Branding(
     val logoUrl: String = "",
     val primaryColor: String = "#C8102E",
     val infoColor: String = "#008F8C",
+    val surfaceColor: String = "#C8F1ED",
+    val highlightColor: String = "#FFE36B",
 )
 
 data class LegalLinks(

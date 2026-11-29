@@ -212,6 +212,8 @@ Der neue Look soll vertrauenswürdig, kommunal, modern und ruhig wirken. Die Obe
 | `status.danger` | `#B42318` | Ausfall, Fehler, kritischer Hinweis |
 | `surface.page` | `#F6F8FB` | Seitenhintergrund |
 | `surface.card` | `#FFFFFF` | Karten und Dialoge |
+| `decoration.surface` | `#C8F1ED` | Standard-Grundfläche Mint; je Kommune konfigurierbar (D-079) |
+| `decoration.highlight` | `#FFE36B` | Standard-Verlaufsfarbe Gelb; je Kommune konfigurierbar (D-079) |
 | `border.default` | `#CBD3DD` | Trennung und Eingabefelder |
 | `radius.card` | `12px` | Karten |
 | `radius.control` | `8px` | Eingaben und Buttons |

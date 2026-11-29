@@ -131,4 +131,46 @@ class MunicipalityIntegrationTests {
         }
         mvc.get("/v1/tenants/lindenstadt/config").andExpect { jsonPath("$.containerPrices.bag") { value(15900) } }
     }
+
+    @Test fun `surface colors are tenant scoped and retained by old or partial clients`() {
+        mvc.get("/v1/tenants/demo/config").andExpect {
+            jsonPath("$.branding.surfaceColor") { value("#C8F1ED") }
+            jsonPath("$.branding.highlightColor") { value("#FFE36B") }
+        }
+        save(input(""", "surfaceColor":"#d8e8fc", "highlightColor":"#fff0c2" """)).andExpect {
+            status { isOk() }
+            jsonPath("$.surfaceColor") { value("#D8E8FC") }
+            jsonPath("$.highlightColor") { value("#FFF0C2") }
+        }
+        save(input()).andExpect {
+            status { isOk() }
+            jsonPath("$.surfaceColor") { value("#D8E8FC") }
+            jsonPath("$.highlightColor") { value("#FFF0C2") }
+        }
+        save(input(""", "highlightColor":"#f8e6fb" """)).andExpect {
+            status { isOk() }
+            jsonPath("$.surfaceColor") { value("#D8E8FC") }
+            jsonPath("$.highlightColor") { value("#F8E6FB") }
+        }
+        mvc.get("/v1/tenants/lindenstadt/config").andExpect {
+            jsonPath("$.branding.surfaceColor") { value("#D8E8FC") }
+            jsonPath("$.branding.highlightColor") { value("#F8E6FB") }
+        }
+        mvc.get("/v1/tenants/demo/config").andExpect {
+            jsonPath("$.branding.surfaceColor") { value("#C8F1ED") }
+            jsonPath("$.branding.highlightColor") { value("#FFE36B") }
+        }
+    }
+
+    @Test fun `invalid or dark surface colors cannot change a municipality profile`() {
+        for (field in listOf("surfaceColor", "highlightColor")) {
+            for (color in listOf("#000000", "#123456", "#abc", "url(example)", "#GGGGGG")) {
+                save(input(""", "$field":"$color" """)).andExpect { status { isBadRequest() } }
+            }
+        }
+        mvc.get("/v1/tenants/lindenstadt/config").andExpect {
+            jsonPath("$.branding.surfaceColor") { value("#C8F1ED") }
+            jsonPath("$.branding.highlightColor") { value("#FFE36B") }
+        }
+    }
 }

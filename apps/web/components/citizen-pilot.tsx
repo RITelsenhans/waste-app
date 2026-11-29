@@ -1,6 +1,7 @@
 "use client";
 
-import { isMunicipalityViewEnabled } from "@waste/api-client";
+import { colorContrast, isMunicipalityViewEnabled } from "@waste/api-client";
+import designTokens from "@waste/design-tokens/tokens.json";
 import type { CSSProperties, FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Icon, StatusBadge } from "@waste/ui";
@@ -302,9 +303,21 @@ export function CitizenPilot({
   const mapUrl = selectedSite
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${selectedSite.longitude - 0.018}%2C${selectedSite.latitude - 0.012}%2C${selectedSite.longitude + 0.018}%2C${selectedSite.latitude + 0.012}&layer=mapnik&marker=${selectedSite.latitude}%2C${selectedSite.longitude}`
     : null;
+  const surfaceColor = config.branding.surfaceColor ?? designTokens.decoration.surface;
+  const highlightColor = config.branding.highlightColor ?? designTokens.decoration.highlight;
+  const surfaceHeadingColor =
+    Math.min(
+      colorContrast(config.branding.primaryColor, surfaceColor),
+      colorContrast(config.branding.primaryColor, highlightColor),
+    ) >= 4.5
+      ? config.branding.primaryColor
+      : designTokens.text.strong;
   const style = {
     "--tenant-primary": config.branding.primaryColor,
     "--tenant-info": config.branding.infoColor,
+    "--tenant-surface": surfaceColor,
+    "--tenant-highlight": highlightColor,
+    "--tenant-surface-heading": surfaceHeadingColor,
   } as CSSProperties;
 
   async function searchAddresses(event: FormEvent) {
@@ -526,7 +539,7 @@ export function CitizenPilot({
   }
 
   return (
-    <div className={`app-shell view-${view}`} style={style}>
+    <div className={`app-shell municipality-surfaces view-${view}`} style={style}>
       <SiteHeader
         addressLabel={address?.displayLabel}
         config={config}

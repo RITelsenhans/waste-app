@@ -3,11 +3,13 @@
 import Image from "next/image";
 import {
   containerCatalog,
+  colorContrast,
   municipalityFeatures,
   municipalityLogos,
   whiteContrast,
 } from "@waste/api-client";
-import type { FormEvent } from "react";
+import designTokens from "@waste/design-tokens/tokens.json";
+import type { CSSProperties, FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Icon } from "@waste/ui";
 import { adminRequest } from "../lib/admin-api";
@@ -22,6 +24,8 @@ type Customization = {
   email: string;
   primaryColor: string;
   infoColor: string;
+  surfaceColor?: string;
+  highlightColor?: string;
   logoUrl: string;
   enabledFeatures: Record<string, boolean>;
   containerPrices: Record<string, number>;
@@ -33,6 +37,18 @@ const colorPalettes = [
   { name: "Kommunalgrün", primary: "#137333", info: "#39796B" },
   { name: "Violett", primary: "#6A3FA0", info: "#3A7D8C" },
   { name: "Warm", primary: "#A84300", info: "#8B6B00" },
+];
+
+const surfacePalettes = [
+  {
+    name: "Mint & Gelb",
+    surface: designTokens.decoration.surface,
+    highlight: designTokens.decoration.highlight,
+  },
+  { name: "Himmel & Sand", surface: "#D8E8FC", highlight: "#FFF0C2" },
+  { name: "Rosé & Creme", surface: "#F6E2EB", highlight: "#FFF1D1" },
+  { name: "Lavendel & Mint", surface: "#E9E3F8", highlight: "#D7F2E7" },
+  { name: "Neutral", surface: "#E9EEF4", highlight: "#FFFFFF" },
 ];
 
 export function MunicipalityCustomization({
@@ -47,12 +63,18 @@ export function MunicipalityCustomization({
   const [customization, setCustomization] = useState<Customization | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#C8102E");
   const [infoColor, setInfoColor] = useState("#007D7A");
+  const [surfaceColor, setSurfaceColor] = useState(designTokens.decoration.surface);
+  const [highlightColor, setHighlightColor] = useState(designTokens.decoration.highlight);
   const [logoUrl, setLogoUrl] = useState("/regio-it-logo.png");
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const primaryContrast = whiteContrast(primaryColor);
   const infoContrast = whiteContrast(infoColor);
-  const contrastValid = primaryContrast >= 4.5 && infoContrast >= 4.5;
+  const brandContrastValid = primaryContrast >= 4.5 && infoContrast >= 4.5;
+  const surfaceContrast = colorContrast(surfaceColor, designTokens.text.muted);
+  const highlightContrast = colorContrast(highlightColor, designTokens.text.muted);
+  const surfaceContrastValid = surfaceContrast >= 4.5 && highlightContrast >= 4.5;
+  const contrastValid = brandContrastValid && surfaceContrastValid;
 
   useEffect(() => {
     let active = true;
@@ -64,6 +86,8 @@ export function MunicipalityCustomization({
         setFeatures(item.enabledFeatures);
         setPrimaryColor(item.primaryColor);
         setInfoColor(item.infoColor);
+        setSurfaceColor(item.surfaceColor ?? designTokens.decoration.surface);
+        setHighlightColor(item.highlightColor ?? designTokens.decoration.highlight);
       })
       .catch((error: Error) => {
         if (active) onMessage(error.message);
@@ -93,6 +117,8 @@ export function MunicipalityCustomization({
             email: form.get("email"),
             primaryColor,
             infoColor,
+            surfaceColor,
+            highlightColor,
             logoUrl,
             enabledFeatures: features,
             containerPrices: Object.fromEntries(
@@ -246,8 +272,95 @@ export function MunicipalityCustomization({
         <p role="status">
           Kontrast zu Weiß: Primärfarbe {primaryContrast.toFixed(1)}:1 (mindestens 4,5:1),
           Informationsfarbe {infoContrast.toFixed(1)}:1 (mindestens 4,5:1).
-          {!contrastValid && " Bitte dunklere Farben wählen."}
+          {!brandContrastValid && " Bitte dunklere Farben wählen."}
         </p>
+        <div className="form-section">
+          <h3>Grundfläche und Farbverlauf</h3>
+          <p>
+            Mint und Gelb prägen bisher den Hintergrund, die Startkarte und die Serviceflächen.
+            Wählen Sie hier eine Kombination oder zwei eigene helle Farben für{" "}
+            {customization.shortName}.
+          </p>
+          <div className="palette-grid" aria-label="Farbwelten für Flächen und Verlauf">
+            {surfacePalettes.map((palette) => (
+              <button
+                type="button"
+                className="palette-button"
+                key={palette.name}
+                aria-pressed={
+                  palette.surface === surfaceColor.toUpperCase() &&
+                  palette.highlight === highlightColor.toUpperCase()
+                }
+                onClick={() => {
+                  setSurfaceColor(palette.surface);
+                  setHighlightColor(palette.highlight);
+                }}
+              >
+                <span style={{ background: palette.surface }} aria-hidden="true" />
+                <span style={{ background: palette.highlight }} aria-hidden="true" />
+                <strong>{palette.name}</strong>
+              </button>
+            ))}
+          </div>
+          <div className="color-grid">
+            <label>
+              Grundfläche
+              <input
+                type="color"
+                name="surfaceColor"
+                value={surfaceColor}
+                onChange={(event) => setSurfaceColor(event.target.value.toUpperCase())}
+                aria-describedby="surface-contrast"
+              />
+            </label>
+            <label>
+              Verlaufsfarbe
+              <input
+                type="color"
+                name="highlightColor"
+                value={highlightColor}
+                onChange={(event) => setHighlightColor(event.target.value.toUpperCase())}
+                aria-describedby="surface-contrast"
+              />
+            </label>
+          </div>
+          <div
+            className="municipality-surfaces municipality-surface-preview"
+            aria-label="Vorschau der Grundfläche und des Farbverlaufs"
+            style={
+              {
+                "--tenant-surface": surfaceColor,
+                "--tenant-highlight": highlightColor,
+              } as CSSProperties
+            }
+          >
+            <div className="municipality-surface-preview__hero">
+              <div>
+                <strong>Nächste Abholung</strong>
+                <span>Musterstraße · Beispieltermin</span>
+              </div>
+            </div>
+            <div className="municipality-surface-preview__services">
+              <span>
+                <Icon name="calendar" />
+                Abholtermine
+              </span>
+              <span>
+                <Icon name="recycle" />
+                Bürgerservices
+              </span>
+            </div>
+          </div>
+          <p id="surface-contrast" role="status">
+            Kontrast zum dunklen Text: Grundfläche {surfaceContrast.toFixed(1)}:1, Verlaufsfarbe{" "}
+            {highlightContrast.toFixed(1)}:1 (jeweils mindestens 4,5:1).
+            {!surfaceContrastValid && " Bitte hellere Flächenfarben wählen, bevor Sie speichern."}
+          </p>
+          <p className="field-help">
+            Die Vorschau wird sofort angepasst. Veröffentlicht wird erst mit „Kommunenprofil
+            speichern“.
+          </p>
+        </div>
         <fieldset className="feature-options">
           <legend>Funktionen für {customization.shortName}</legend>
           <p>

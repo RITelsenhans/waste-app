@@ -1,4 +1,5 @@
 import "@waste/design-tokens/tokens.css";
+import "@waste/design-tokens/surfaces.css";
 import "@waste/ui/styles.css";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -11,6 +12,7 @@ import {
   verifyDemoSession,
 } from "../lib/demo-auth";
 import "./styles.css";
+import "./municipality-colors.css";
 import "./compact.css";
 
 export const metadata: Metadata = {
