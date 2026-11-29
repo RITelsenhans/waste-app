@@ -3,10 +3,7 @@
 import { isMunicipalityViewEnabled } from "@waste/api-client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Icon } from "@waste/ui";
-import { CLIENT_API_BASE_URL as API } from "../lib/client-api";
 import type { TenantConfig } from "../lib/tenant-config";
 import type { CitizenView } from "./citizen-pilot";
 
@@ -15,12 +12,6 @@ type SiteHeaderProps = {
   config: TenantConfig;
   tenantKey: string;
   view: CitizenView;
-};
-
-type Municipality = {
-  tenantId: string;
-  name: string;
-  city: string;
 };
 
 const navigation: { href: string; label: string; view: CitizenView }[] = [
@@ -32,7 +23,6 @@ const navigation: { href: string; label: string; view: CitizenView }[] = [
 ];
 
 export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeaderProps) {
-  const router = useRouter();
   const municipalityDisplayName = config.name.replace(/\s*·\s*Pilot\s*$/iu, "");
   const servicesActive = [
     "services",
@@ -42,21 +32,6 @@ export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeader
     "access",
     "containerShop",
   ].includes(view);
-  const [municipalities, setMunicipalities] = useState<Municipality[]>([
-    { tenantId: tenantKey, name: config.name, city: config.serviceArea.city },
-  ]);
-
-  useEffect(() => {
-    void fetch(`${API}/v1/tenants`)
-      .then((response) => (response.ok ? (response.json() as Promise<Municipality[]>) : []))
-      .then((items) => {
-        if (items.length) setMunicipalities(items);
-      })
-      .catch(() => {
-        /* Current municipality remains usable while the list is unavailable. */
-      });
-  }, []);
-
   return (
     <header className="site-header">
       <a className="skip-link" href="#main-content">
@@ -103,27 +78,6 @@ export function SiteHeader({ addressLabel, config, tenantKey, view }: SiteHeader
             ))}
         </nav>
         <div className="header-context">
-          {municipalities.length > 1 && (
-            <label className="municipality-switcher">
-              <small>Kommune</small>
-              <select
-                aria-label="Kommune auswählen"
-                value={tenantKey}
-                onChange={(event) => {
-                  const tenant = municipalities.find(
-                    (municipality) => municipality.tenantId === event.currentTarget.value,
-                  );
-                  if (tenant) router.push(`/${encodeURIComponent(tenant.tenantId)}`);
-                }}
-              >
-                {municipalities.map((municipality) => (
-                  <option key={municipality.tenantId} value={municipality.tenantId}>
-                    {municipality.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           {addressLabel && (
             <Link className="address-label" href={`/${tenantKey}#adresse`}>
               <Icon aria-hidden="true" name="map-pin" />

@@ -272,7 +272,8 @@ Der neue Look soll vertrauenswürdig, kommunal, modern und ruhig wirken. Die Obe
 
 - Unterstützte Breiten: 320 px bis mindestens 1920 px.
 - Breakpoints werden in Design Tokens dokumentiert und nicht seitenweise erfunden.
-- Desktop verwendet eine begrenzte Inhaltsbreite von ungefähr 1200–1280 px.
+- Desktop nutzt die gemeinsame Inhaltsbreite bis 90 rem (1440 px bei Standardschriftgröße), einschließlich Innenabständen. Dies ersetzt auf Nutzerwunsch die frühere Begrenzung auf 1200–1280 px (D-075).
+- Die Kommunenauswahl steht im Footer. Auf kurzen Bürgerseiten endet dieser am unteren Viewportrand, auf langen Seiten nach dem Inhalt; er überdeckt keine Inhalte. Mobil bleibt Platz für die feste Hauptnavigation.
 - Tablet darf List-Detail-Muster verwenden.
 - Mobil werden Sekundärinformationen progressiv eingeklappt.
 - Navigation bleibt mit Tastatur, Screenreader und 200 % Zoom vollständig nutzbar.

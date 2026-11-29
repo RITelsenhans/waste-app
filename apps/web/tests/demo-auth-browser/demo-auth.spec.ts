@@ -115,3 +115,14 @@ test("startet im Freigabemodus keine Pflegeoberfläche", async () => {
     fetch("http://127.0.0.1:14001", { signal: AbortSignal.timeout(1_000) }),
   ).rejects.toThrow();
 });
+
+test("hält den Footer auch mit der Sitzungsleiste am unteren Bildschirmrand", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await logIn(page);
+  await page.goto("/demo/services");
+  await expect(page.getByRole("complementary", { name: "Demo-Sitzung" })).toBeVisible();
+  const footer = await page.getByRole("contentinfo").boundingBox();
+  expect(footer).not.toBeNull();
+  expect(Math.abs(footer!.y + footer!.height - 900)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
+});
