@@ -1,0 +1,34 @@
+/* Shared decorative surfaces for citizen views and the municipal configuration preview. */
+.municipality-surfaces {
+  --tenant-surface: var(--decoration-surface);
+  --tenant-highlight: var(--decoration-highlight);
+  --municipality-surface-soft: color-mix(in srgb, var(--tenant-surface) 35%, white);
+  --municipality-highlight-soft: color-mix(in srgb, var(--tenant-highlight) 45%, white);
+  --municipality-page: color-mix(in srgb, var(--tenant-surface) 20%, var(--surface-page));
+  --municipality-border: color-mix(in srgb, var(--tenant-surface) 70%, var(--text-muted));
+  --municipality-hero:
+    radial-gradient(
+      circle at 88% 12%,
+      color-mix(in srgb, var(--tenant-highlight) 65%, transparent),
+      transparent 28%
+    ),
+    radial-gradient(circle at 100% 100%, var(--tenant-surface), transparent 40%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tenant-highlight) 25%, white),
+      var(--municipality-surface-soft) 72%,
+      color-mix(in srgb, var(--tenant-surface) 65%, white)
+    );
+  --municipality-panel:
+    radial-gradient(
+      circle at 5% 0%,
+      color-mix(in srgb, var(--tenant-highlight) 40%, transparent),
+      transparent 23rem
+    ),
+    linear-gradient(145deg, white, var(--municipality-surface-soft));
+  --municipality-icon: linear-gradient(
+    145deg,
+    var(--municipality-highlight-soft),
+    var(--tenant-surface)
+  );
+}

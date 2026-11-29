@@ -148,11 +148,13 @@ function MunicipalityPilot({ tenantId, defaultQuery }: { tenantId: string; defau
 
   return (
     <div
-      className="app-shell"
+      className="app-shell municipality-surfaces"
       style={
         {
           "--brand-primary": tenant?.branding.primaryColor,
           "--accent-info": tenant?.branding.infoColor,
+          "--tenant-surface": tenant?.branding.surfaceColor,
+          "--tenant-highlight": tenant?.branding.highlightColor,
         } as CSSProperties
       }
     >

@@ -3,6 +3,7 @@ export {
   municipalityFeatures,
   municipalityLogos,
   whiteContrast,
+  colorContrast,
   isMunicipalityViewEnabled,
 } from "./municipalities";
 import { createClient } from "./generated/client";

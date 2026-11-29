@@ -107,6 +107,8 @@ test("schließt die Buchung ohne simulierte Einfahrt ab und erhält die Zufahrts
   await expect(page.getByRole("heading", { name: "Demo-Buchung abgeschlossen" })).toBeFocused();
   await expect(page.getByRole("link", { name: "Zu den Services", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Simulation starten", exact: true })).toBeVisible();
+  // The route transition can finish rendering its metadata after the interactive content.
+  await expect(page).toHaveTitle("Abfall APP");
   expect(
     (
       await new AxeBuilder({ page })

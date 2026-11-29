@@ -327,7 +327,7 @@ export const getAdminMunicipalityCustomization = <ThrowOnError extends boolean =
 /**
  * Aktualisiert Profil, Logo, Farben und Funktionen einer Kommune.
  *
- * Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Beide Farben benötigen mindestens 4,5 zu 1 Kontrast zu Weiß.
+ * Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Primär- und Informationsfarbe benötigen mindestens 4,5 zu 1 Kontrast zu Weiß; Grundfläche und Verlaufsfarbe mindestens 4,5 zu 1 zum dunklen Text (#536174). Nicht übergebene Flächenfarben bleiben erhalten.
  */
 export const updateAdminMunicipalityCustomization = <ThrowOnError extends boolean = false>(
   options: Options<UpdateAdminMunicipalityCustomizationData, ThrowOnError>,

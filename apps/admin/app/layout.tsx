@@ -1,4 +1,5 @@
 import "@waste/design-tokens/tokens.css";
+import "@waste/design-tokens/surfaces.css";
 import "@waste/ui/styles.css";
 import "./styles.css";
 

@@ -1,0 +1,71 @@
+/* Municipal decorative colors. Waste categories, status colors and navigation keep their roles. */
+.app-shell {
+  background: var(--municipality-page, var(--surface-page));
+}
+
+.collection-hero {
+  background: var(--municipality-hero);
+  border-color: var(--municipality-border);
+}
+
+.quick-actions,
+.service-hub,
+.service-task,
+.sorting-showcase,
+.access-showcase,
+.container-shop,
+.access-pass-card {
+  background: var(--municipality-panel);
+  border-color: var(--municipality-border);
+}
+
+.collection-hero .eyebrow,
+.quick-actions .eyebrow {
+  color: var(--tenant-surface-heading);
+}
+
+.collection-address,
+.quick-actions nav a small,
+.home-service-highlights .is-container small,
+.container-option p,
+.container-shop__notice p {
+  color: var(--text-muted);
+}
+
+.section-title > span,
+.access-showcase .section-title > span,
+.service-grid a > span,
+.quick-actions nav a > span,
+.container-option__icon,
+.site-card__marker,
+.service-task__visual {
+  background: var(--municipality-icon);
+  color: var(--text-strong);
+}
+
+.container-shop__title > span {
+  background: linear-gradient(145deg, var(--tenant-highlight), var(--municipality-highlight-soft));
+  color: var(--text-strong);
+}
+
+.home-service-highlights .is-container {
+  background: linear-gradient(145deg, var(--municipality-surface-soft), var(--tenant-surface));
+  border-color: var(--municipality-border);
+  color: var(--text-strong);
+}
+
+.service-grid a,
+.split-section > .waste-card,
+.feedback-section,
+.site-card {
+  background: linear-gradient(145deg, white, var(--municipality-surface-soft));
+}
+
+.quick-actions nav a,
+.service-grid a,
+.site-card,
+.feedback-section,
+.container-option,
+.container-shop__notice {
+  border-color: var(--municipality-border);
+}
