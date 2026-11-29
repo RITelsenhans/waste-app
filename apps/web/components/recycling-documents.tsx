@@ -21,7 +21,6 @@ export function RecyclingDocuments({ access }: { access: AccessRequest }) {
     <aside className={styles.documents} aria-label="Belege der Simulation">
       <header>
         <h3>Ihre Demo-Belege</h3>
-        <p>Entstehen mit jedem bestätigten Schritt.</p>
       </header>
       <section className={styles.document} aria-labelledby="access-document-title">
         <small>01 · Ausgestellt</small>
@@ -36,7 +35,7 @@ export function RecyclingDocuments({ access }: { access: AccessRequest }) {
             <dd>{access.siteName}</dd>
           </div>
           <div>
-            <dt>Geplante Ankunft</dt>
+            <dt>Ankunft</dt>
             <dd>{time(access.plannedArrivalAt)}</dd>
           </div>
         </dl>
@@ -73,25 +72,32 @@ export function RecyclingDocuments({ access }: { access: AccessRequest }) {
         {dropoff ? (
           <>
             <p>RE-{access.reference}</p>
-            <table>
-              <caption>Demo-Nachtzugang · {access.itemDescription}</caption>
-              <tbody>
-                <tr>
-                  <th scope="row">Servicepauschale netto</th>
-                  <td>4,20 €</td>
-                </tr>
-                <tr>
-                  <th scope="row">Beispiel-Umsatzsteuer 19 %</th>
-                  <td>0,80 €</td>
-                </tr>
-                <tr>
-                  <th scope="row">Gesamt brutto</th>
-                  <td>
-                    <strong>5,00 €</strong>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <p className={styles.invoiceTotal}>
+              <span>Demo-Nachtzugang · {access.itemDescription}</span>
+              <strong>5,00 € brutto</strong>
+            </p>
+            <details className={styles.priceDetails}>
+              <summary>Preisdetails anzeigen</summary>
+              <table>
+                <caption>Demo-Nachtzugang · {access.itemDescription}</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Servicepauschale netto</th>
+                    <td>4,20 €</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Beispiel-Umsatzsteuer 19 %</th>
+                    <td>0,80 €</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Gesamt brutto</th>
+                    <td>
+                      <strong>5,00 €</strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </details>
           </>
         ) : (
           <p>Die Beispielabrechnung erscheint nach der simulierten Abgabe.</p>
@@ -101,9 +107,8 @@ export function RecyclingDocuments({ access }: { access: AccessRequest }) {
         </p>
         {completed && (
           <p className={styles.integration}>
-            <strong>Vorgesehener Folgeprozess:</strong> Dieser Beleg wird über die
-            RegioConnect-Schnittstelle als FI-Beleg nach SAP überführt. In dieser Demo wird die
-            Übergabe nur dargestellt; es wird kein SAP-Beleg gebucht.
+            <strong>Vorgesehener Folgeprozess:</strong> Übergabe über RegioConnect an SAP FI. In
+            dieser Demo wird kein SAP-Beleg gebucht.
           </p>
         )}
       </section>

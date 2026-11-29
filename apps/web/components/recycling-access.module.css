@@ -1,6 +1,17 @@
 .showcase {
   min-width: 0;
 }
+.title {
+  min-width: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+:global(.app-shell) .showcase:global(.access-showcase--simulation) {
+  padding-block: var(--spacing-sm);
+}
+.showcase .intro.intro {
+  margin-bottom: var(--spacing-sm);
+}
 .steps {
   margin-block: 0 0.5rem;
 }
@@ -46,19 +57,59 @@
 .pass {
   max-width: 42rem;
   margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.pass :global(.access-pass-card__head) {
+  flex-wrap: wrap;
+}
+.passActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  align-items: center;
+}
+.passActions :global(.button-link) {
+  margin: 0;
+}
+.journeyFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  margin-top: var(--spacing-sm);
+}
+.journeyFooter :global(.access-log) {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.journeyFooter > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target-min);
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
 }
 .workspace > * {
   min-width: 0;
 }
+.workspace :global(.access-journey) {
+  margin-top: 0;
+}
+.showcase .workspace :global(.journey-progress__stop) > span {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.showcase .workspace :global(.journey-progress__track) {
+  top: 0.95rem;
+}
 .control {
   display: grid;
-  grid-template-columns: minmax(10rem, 0.9fr) minmax(0, 1fr);
+  grid-template-columns: minmax(8rem, 0.7fr) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
   margin-top: 0.75rem;
@@ -73,7 +124,7 @@
 .scene svg {
   display: block;
   width: 100%;
-  height: clamp(24rem, 60vh, 34rem);
+  height: clamp(12rem, calc(100svh - 36rem), 22rem);
 }
 .scene figcaption {
   color: var(--text-inverse);
@@ -83,34 +134,44 @@
 }
 .controls {
   display: grid;
-  gap: 1rem;
+  gap: var(--spacing-md);
   align-content: start;
   min-width: 0;
 }
 .controls h4 {
   margin: 0;
-  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
   line-height: 1.35;
 }
 .controls button {
   width: 100%;
+  min-height: var(--control-target-min);
+  margin: 0;
+  padding: var(--spacing-md);
+}
+.controls :global(.journey-live-status) {
+  margin: 0;
+  padding: var(--spacing-md);
 }
 .documents {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
   color: var(--text-strong);
+}
+.documents header,
+.document:last-child {
+  grid-column: 1 / -1;
 }
 .documents header h3 {
   margin: 0;
   font-size: 1.2rem;
 }
 .documents header p {
-  margin: 0.25rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  margin: 0;
 }
 .document {
-  padding: 0.85rem 1rem;
+  padding: var(--spacing-md);
   background: var(--surface-card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
@@ -128,14 +189,18 @@
 }
 .document dl {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.25rem;
   margin: 0;
   font-size: 0.85rem;
 }
 .document dl > div {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
+  grid-template-columns: 5.5rem minmax(0, 1fr);
   gap: 0.5rem;
+}
+.document dt,
+.document dd {
+  line-height: 1.35;
 }
 .document dt {
   color: var(--text-muted);
@@ -146,7 +211,11 @@
 }
 .document p {
   font-size: 0.85rem;
-  margin-block: 0.4rem;
+  margin-block: var(--spacing-xs);
+  line-height: 1.35;
+}
+.document :global(p):last-child {
+  margin-bottom: 0;
 }
 .document table {
   width: 100%;
@@ -176,7 +245,27 @@
   color: var(--text-muted);
 }
 .integration {
-  padding-top: 0.5rem;
+  padding-top: 0.25rem;
+}
+.document .invoiceTotal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  font-size: 1rem;
+}
+.invoiceTotal strong {
+  white-space: nowrap;
+}
+.priceDetails summary {
+  cursor: pointer;
+  padding-block: var(--spacing-sm);
+  min-height: var(--control-target-min);
+  font-size: var(--typography-size-caption);
+}
+.priceDetails table {
+  margin-block: var(--spacing-sm);
 }
 @media (max-width: 64rem) {
   .workspace {
@@ -205,7 +294,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .scene svg {
-    height: clamp(24rem, 60svh, 32rem);
+    height: clamp(12rem, 32svh, 18rem);
   }
 }
 

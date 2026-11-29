@@ -370,6 +370,7 @@ body:has(> .app-shell) {
 .desktop-nav {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: clamp(0.15rem, 0.7vw, 0.55rem);
   justify-content: center;
   min-height: 2.8rem;
@@ -403,9 +404,9 @@ body:has(> .app-shell) {
 
 .municipality-switcher {
   align-items: center;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  grid-template-columns: auto minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -417,6 +418,7 @@ body:has(> .app-shell) {
 
 .municipality-switcher select {
   border-radius: var(--radius-pill);
+  flex: 1 1 12rem;
   font-size: 0.86rem;
   font-weight: 700;
   max-width: 100%;
@@ -3387,10 +3389,11 @@ button:hover,
 @media (max-width: 48rem) {
   html {
     scroll-padding-top: 5.5rem;
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .app-shell {
-    padding-bottom: 4.3rem;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .header-inner {
@@ -3662,7 +3665,14 @@ button:hover,
   }
 
   .footer-inner .municipality-switcher {
+    /* WebKit overflows native selects in a wrapping flex row at large text sizes. */
+    display: block;
     width: min(100%, 18rem);
+  }
+
+  .footer-inner .municipality-switcher small {
+    display: block;
+    margin-bottom: var(--spacing-xs);
   }
 
   .site-footer {
@@ -3671,14 +3681,16 @@ button:hover,
 
   .mobile-nav {
     background: var(--surface-card);
-    border-top: 1px solid var(--border-default);
-    bottom: 0;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    left: 0;
+    left: max(var(--spacing-md), env(safe-area-inset-left, 0px));
     position: fixed;
-    right: 0;
+    right: max(var(--spacing-md), env(safe-area-inset-right, 0px));
     z-index: 12;
   }
 
@@ -3689,6 +3701,8 @@ button:hover,
     font-weight: var(--typography-weight-semibold);
     justify-content: center;
     min-height: 4.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 0.35rem 0.15rem;
     text-align: center;
     text-decoration: none;
@@ -3811,8 +3825,7 @@ button:hover,
   .brand-copy {
     display: none;
   }
-  .brand-link,
-  .desktop-nav {
+  .brand-link {
     min-width: max-content;
   }
 }
