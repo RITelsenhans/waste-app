@@ -30,6 +30,8 @@ data class MunicipalityCustomizationInput(
     val logoUrl: String? = null,
     val enabledFeatures: Map<String, Boolean>? = null,
     val containerPrices: Map<String, Int>? = null,
+    @field:Pattern(regexp = "^#[0-9A-Fa-f]{6}$") val surfaceColor: String? = null,
+    @field:Pattern(regexp = "^#[0-9A-Fa-f]{6}$") val highlightColor: String? = null,
 )
 
 data class MunicipalityCustomization(
@@ -45,6 +47,8 @@ data class MunicipalityCustomization(
     val logoUrl: String? = null,
     val enabledFeatures: Map<String, Boolean> = emptyMap(),
     val containerPrices: Map<String, Int> = emptyMap(),
+    val surfaceColor: String? = null,
+    val highlightColor: String? = null,
 )
 
 data class MunicipalitySummary(
@@ -73,7 +77,7 @@ class TenantCustomizationRepository(
             .sql(
                 """
                 select tenant_id, name, short_name, city, reporting_office, phone, email,
-                       primary_color, info_color, logo_url
+                       primary_color, info_color, logo_url, surface_color, highlight_color
                 from municipality_customization where tenant_id = :tenantId
                 """.trimIndent(),
             ).param("tenantId", tenantId)
@@ -89,6 +93,8 @@ class TenantCustomizationRepository(
                     primaryColor = row.getString("primary_color"),
                     infoColor = row.getString("info_color"),
                     logoUrl = row.getString("logo_url"),
+                    surfaceColor = row.getString("surface_color"),
+                    highlightColor = row.getString("highlight_color"),
                 )
             }.optional()
             .orElse(null)
@@ -123,6 +129,8 @@ class TenantCustomizationRepository(
                         reporting_office = :reportingOffice, phone = :phone, email = :email,
                         primary_color = :primaryColor, info_color = :infoColor,
                         logo_url = coalesce(:logoUrl, logo_url),
+                        surface_color = coalesce(:surfaceColor, surface_color),
+                        highlight_color = coalesce(:highlightColor, highlight_color),
                         updated_at = current_timestamp
                     where tenant_id = :tenantId
                     """.trimIndent(),
@@ -136,6 +144,8 @@ class TenantCustomizationRepository(
                 .param("primaryColor", input.primaryColor.uppercase())
                 .param("infoColor", input.infoColor.uppercase())
                 .param("logoUrl", input.logoUrl)
+                .param("surfaceColor", input.surfaceColor?.uppercase())
+                .param("highlightColor", input.highlightColor?.uppercase())
                 .update()
         if (changed == 0) throw PilotNotFoundException("Die Kommune '$tenantId' ist nicht vorhanden.")
         input.enabledFeatures?.forEach { (key, enabled) ->
@@ -208,6 +218,8 @@ class TenantConfigService(
         val custom = repository.find(tenantKey) ?: throw TenantNotFoundException()
         return custom.copy(
             logoUrl = config.branding.logoUrl,
+            surfaceColor = config.branding.surfaceColor,
+            highlightColor = config.branding.highlightColor,
             enabledFeatures =
                 config.enabledFeatures.filterKeys {
                     it in
@@ -252,6 +264,8 @@ class TenantConfigService(
                     logoUrl = custom.logoUrl ?: base.branding.logoUrl,
                     primaryColor = custom.primaryColor,
                     infoColor = custom.infoColor,
+                    surfaceColor = custom.surfaceColor ?: base.branding.surfaceColor,
+                    highlightColor = custom.highlightColor ?: base.branding.highlightColor,
                 ),
             serviceArea =
                 ServiceArea(
@@ -300,6 +314,13 @@ class TenantConfigService(
             throw PilotValidationException(
                 "Die Primärfarbe benötigt mindestens 4,5:1 Kontrast zu Weiß, die Informationsfarbe ebenfalls mindestens 4,5:1.",
             )
+        }
+        for (color in listOfNotNull(input.surfaceColor, input.highlightColor)) {
+            if (whiteContrast("#536174") / whiteContrast(color) < 4.5) {
+                throw PilotValidationException(
+                    "Grundfläche und Verlaufsfarbe müssen hell sein: mindestens 4,5:1 Kontrast zum dunklen Text (#536174).",
+                )
+            }
         }
         val features = config(tenantKey).enabledFeatures + (input.enabledFeatures ?: emptyMap())
         if (features["sortingShowcase"] == true && features["wasteGuide"] != true) {

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./tokens.css": "./src/tokens.css",
+    "./surfaces.css": "./src/surfaces.css",
     "./tokens.json": "./tokens.json"
   },
   "devDependencies": {

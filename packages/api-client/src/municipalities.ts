@@ -25,6 +25,13 @@ export function whiteContrast(color: string): number {
   return 1.05 / (red * 0.2126 + green * 0.7152 + blue * 0.0722 + 0.05);
 }
 
+export function colorContrast(first: string, second: string): number {
+  const firstContrast = whiteContrast(first);
+  const secondContrast = whiteContrast(second);
+  if (!firstContrast || !secondContrast) return 0;
+  return Math.max(firstContrast, secondContrast) / Math.min(firstContrast, secondContrast);
+}
+
 const viewFeatures: Record<string, string> = {
   calendar: "calendar",
   guide: "wasteGuide",

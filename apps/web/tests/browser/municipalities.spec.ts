@@ -87,6 +87,23 @@ test("veröffentlicht Funktionsänderungen nur für die gewählte Kommune", asyn
     await expect(page.getByLabel("Name der Kommune")).toHaveValue("Lindenstadt · Demo");
     await page.getByRole("checkbox", { name: "Problem melden", exact: true }).uncheck();
     await page.locator('input[name="price-bag"]').fill("149.50");
+    await page.getByRole("button", { name: "Mint & Gelb", exact: true }).click();
+    await expect(page.getByLabel("Grundfläche", { exact: true })).toHaveValue("#c8f1ed");
+    await expect(page.getByLabel("Verlaufsfarbe", { exact: true })).toHaveValue("#ffe36b");
+    await page.getByLabel("Grundfläche", { exact: true }).fill("#000000");
+    await expect(page.getByRole("button", { name: "Kommunenprofil speichern" })).toBeDisabled();
+    await expect(page.getByText(/Bitte hellere Flächenfarben wählen/)).toBeVisible();
+    await page.getByRole("button", { name: "Himmel & Sand", exact: true }).click();
+    await page.getByLabel("Verlaufsfarbe", { exact: true }).fill("#f8e6fb");
+    const preview = page.getByLabel("Vorschau der Grundfläche und des Farbverlaufs", {
+      exact: true,
+    });
+    expect(
+      await preview.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue("--tenant-surface").trim(),
+      ),
+    ).toBe("#D8E8FC");
+    await preview.screenshot({ path: testInfo.outputPath("kommunale-farbvorschau.png") });
     await page.getByRole("button", { name: "Kommunenprofil speichern" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Kommunenprofil gespeichert" }),
@@ -95,16 +112,38 @@ test("veröffentlicht Funktionsänderungen nur für die gewählte Kommune", asyn
     const saved = await lindenstadt.json();
     expect(saved.enabledFeatures.defectCases).toBe(false);
     expect(saved.containerPrices.bag).toBe(14950);
+    expect(saved.branding.surfaceColor).toBe("#D8E8FC");
+    expect(saved.branding.highlightColor).toBe("#F8E6FB");
     await page.reload();
     await page.getByRole("button", { name: "Kommune", exact: true }).click();
     await page.getByLabel("Kommune auswählen").selectOption("lindenstadt");
     await expect(page.locator('input[name="price-bag"]')).toHaveValue("149.5");
+    await expect(page.getByLabel("Grundfläche", { exact: true })).toHaveValue("#d8e8fc");
+    await expect(page.getByLabel("Verlaufsfarbe", { exact: true })).toHaveValue("#f8e6fb");
     const aachen = await request.get("http://localhost:18080/v1/tenants/demo/config");
     const unchanged = await aachen.json();
     expect(unchanged.enabledFeatures.defectCases).toBe(true);
     expect(unchanged.containerPrices.bag).toBe(12900);
+    expect(unchanged.branding.surfaceColor).toBe("#C8F1ED");
+    expect(unchanged.branding.highlightColor).toBe("#FFE36B");
     await page.goto("/lindenstadt");
     await expect(page.getByRole("link", { name: /Problem melden/ })).toHaveCount(0);
+    expect(
+      await page
+        .locator(".app-shell")
+        .evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--tenant-surface").trim(),
+        ),
+    ).toBe("#D8E8FC");
+    for (const width of [1366, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const accessibility = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath(`kommunale-farben-${width}.png`) });
+    }
   } finally {
     const restored = await request.put(
       "http://localhost:13001/admin-api/v1/admin/tenants/lindenstadt",

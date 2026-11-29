@@ -72,6 +72,14 @@ export type Branding = {
   logoUrl: string;
   primaryColor: string;
   infoColor: string;
+  /**
+   * Heller Grundton für dekorative Flächen, standardmäßig Mint.
+   */
+  surfaceColor?: string;
+  /**
+   * Helle zweite Farbe der dekorativen Verläufe, standardmäßig Gelb.
+   */
+  highlightColor?: string;
 };
 
 export type LegalLinks = {
@@ -128,6 +136,14 @@ export type MunicipalityCustomizationInput = {
   email: string;
   primaryColor: string;
   infoColor: string;
+  /**
+   * Helle Grundfläche mit mindestens 4,5 zu 1 Kontrast zu #536174. Fehlender Wert erhält die bestehende Einstellung.
+   */
+  surfaceColor?: string;
+  /**
+   * Helle Verlaufsfarbe mit mindestens 4,5 zu 1 Kontrast zu #536174. Fehlender Wert erhält die bestehende Einstellung.
+   */
+  highlightColor?: string;
   /**
    * Freigegebenes lokales Logo; keine externen URLs oder Uploads.
    */

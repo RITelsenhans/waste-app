@@ -347,7 +347,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       operationId: updateAdminMunicipalityCustomization
-      description: Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Beide Farben benötigen mindestens 4,5 zu 1 Kontrast zu Weiß.
+      description: Veröffentlicht Profil und übergebene Funktionsschalter sofort und protokolliert die Änderung. SortierKompass setzt Abfall-ABC voraus. Primär- und Informationsfarbe benötigen mindestens 4,5 zu 1 Kontrast zu Weiß; Grundfläche und Verlaufsfarbe mindestens 4,5 zu 1 zum dunklen Text (#536174). Nicht übergebene Flächenfarben bleiben erhalten.
       summary: Aktualisiert Profil, Logo, Farben und Funktionen einer Kommune.
       tags: [Admin]
       parameters:
@@ -1096,6 +1096,16 @@ components:
         infoColor:
           type: string
           pattern: "^#[0-9A-Fa-f]{6}$"
+        surfaceColor:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          default: "#C8F1ED"
+          description: Heller Grundton für dekorative Flächen, standardmäßig Mint.
+        highlightColor:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          default: "#FFE36B"
+          description: Helle zweite Farbe der dekorativen Verläufe, standardmäßig Gelb.
     LegalLinks:
       type: object
       additionalProperties: false
@@ -1207,6 +1217,14 @@ components:
         email: { type: string, format: email }
         primaryColor: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
         infoColor: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        surfaceColor:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          description: "Helle Grundfläche mit mindestens 4,5 zu 1 Kontrast zu #536174. Fehlender Wert erhält die bestehende Einstellung."
+        highlightColor:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          description: "Helle Verlaufsfarbe mit mindestens 4,5 zu 1 Kontrast zu #536174. Fehlender Wert erhält die bestehende Einstellung."
         logoUrl:
           type: string
           enum: [/regio-it-logo.png, /municipalities/lindenstadt.svg, /municipalities/kommune.svg]

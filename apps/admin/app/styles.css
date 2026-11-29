@@ -516,6 +516,45 @@ button {
   padding: 0.75rem;
   border-radius: 0.25rem;
 }
+
+.municipality-surface-preview {
+  background: var(--municipality-page);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  margin-top: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+.municipality-surface-preview__hero {
+  background: var(--municipality-hero);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-lg);
+}
+.municipality-surface-preview__hero > div {
+  background: var(--surface-card);
+  border-radius: var(--radius-control);
+  color: var(--text-strong);
+  display: grid;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+}
+.municipality-surface-preview__services {
+  background: var(--municipality-panel);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: var(--spacing-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+}
+.municipality-surface-preview__services > span {
+  align-items: center;
+  background: var(--surface-card);
+  border-radius: var(--radius-control);
+  color: var(--text-strong);
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
 .feature-options {
   display: grid;
   gap: 0.75rem;

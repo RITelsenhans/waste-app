@@ -28,6 +28,7 @@ input:focus-visible {
 }
 
 .app-shell {
+  background: var(--municipality-panel);
   width: min(100%, 34rem);
   min-height: 100vh;
   margin: 0 auto;
