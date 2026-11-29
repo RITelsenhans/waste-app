@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("bietet die öffentliche Kommunenauswahl ohne Anmeldung", async ({ page }) => {
@@ -360,9 +359,19 @@ test("zeigt eine interaktive Standortkarte und mehrere Demo-Adressen", async ({ 
   await expect(page.getByRole("link", { name: /Große Karte öffnen/ })).toBeVisible();
 
   await page.goto("/demo");
-  await page.getByLabel("Straße, Hausnummer, Ort oder Postleitzahl").fill("Aachen");
+  const addressSearch = page.getByLabel("Straße, Hausnummer, Ort oder Postleitzahl");
+  await expect(addressSearch).toHaveAccessibleDescription(
+    /Für diese Adresse zeigen wir Ihre Abholtermine/,
+  );
+  await addressSearch.fill("Aachen");
   await page.getByRole("button", { name: "Suchen" }).first().click();
   await expect(page.locator(".result-button")).toHaveCount(12);
+  const alternative = page.locator(".result-button").nth(1);
+  const chosenAddress = (await alternative.innerText()).trim();
+  await alternative.click();
+  await expect(page.locator(".collection-address")).toHaveText(chosenAddress);
+  await page.goto("/demo/kalender");
+  await expect(page.locator(".address-label")).toContainText(chosenAddress);
 });
 
 test("zeigt die drei Kalendermonate zuerst und die Terminliste nur auf Wunsch", async ({
