@@ -3680,8 +3680,8 @@ button:hover,
   }
 
   .mobile-nav {
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
+    background: var(--navigation-background);
+    border: 1px solid var(--navigation-background);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
     bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
@@ -3689,6 +3689,7 @@ button:hover,
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     left: max(var(--spacing-md), env(safe-area-inset-left, 0px));
+    padding: var(--spacing-xs);
     position: fixed;
     right: max(var(--spacing-md), env(safe-area-inset-right, 0px));
     z-index: 12;
@@ -3696,11 +3697,13 @@ button:hover,
 
   .mobile-nav a {
     align-items: center;
+    border-radius: var(--radius-control);
+    color: var(--text-inverse);
     display: grid;
     font-size: 0.72rem;
     font-weight: var(--typography-weight-semibold);
     justify-content: center;
-    min-height: 4.15rem;
+    min-height: calc(4.15rem - 2 * var(--spacing-xs));
     min-width: 0;
     overflow-wrap: anywhere;
     padding: 0.35rem 0.15rem;
@@ -3715,7 +3718,21 @@ button:hover,
   }
 
   .mobile-nav a[aria-current="page"] {
-    color: var(--tenant-primary);
+    background: var(--surface-card);
+    color: var(--navigation-background);
+  }
+
+  .mobile-nav a:hover:not([aria-current="page"]) {
+    background: var(--navigation-hover);
+  }
+
+  .mobile-nav a:focus-visible {
+    outline-color: var(--text-inverse);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  .mobile-nav a[aria-current="page"]:focus-visible {
+    outline-color: var(--navigation-background);
   }
 }
 
