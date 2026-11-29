@@ -102,6 +102,8 @@ Stand: 29. November 2026
 
 | D-076 | Der 24/7-Pilot trennt Antrag, digitale Zufahrtskarte und Simulation in drei Routen. Szenen werden vollständig im Hochformat gezeigt. Zugangsschein, Abgabeprotokoll und Beispielrechnung entstehen sichtbar rechts neben dem Ablauf, mobil darunter; kein automatisch blockierendes Rechnungsfenster. | Nutzerkorrektur vom 29. November 2026 ersetzt die Popup-Darstellung aus D-074. Fehlerhafte Sitzungsdaten werden verworfen; gesperrter Sitzungsspeicher und ausbleibende Antworten blockieren die Navigation nicht. Wiederholungen nutzen denselben Idempotenzschlüssel. Gezielte WebKit-iPhone-Prüfungen ergänzen Chromium; ein Nachweis auf dem konkreten TestFlight-Gerät bleibt davon zu unterscheiden. |
 
+| D-077 | Die Bürgeroberfläche bezeichnet den Adresswechsel ausdrücklich als Auswahl der Abholadresse für Termine und Hinweise. Die mobile Navigation erhält Abstand zu Geräte-Ecken und Home-Indikator. Die Zufahrtskarte bietet „Buchung abschließen“ und eine freiwillige Simulation; die Simulationsansicht nutzt kleinere vollständige Bilder und kompakte Belege. | Nutzerkorrektur vom 29. November 2026. Der Abschluss bestätigt den bereits gespeicherten Demo-Zugang und löst keine Scannerereignisse aus. Preisdetails bleiben aufklappbar; Vergrößerung und kleine Bildschirme dürfen natürlich scrollen. Automatische Accessibility-Prüfungen bleiben von einer manuellen Barrierefreiheitsabnahme zu unterscheiden. |
+
 ## Offene Entscheidungen
 
 Die 20 Grundsatzentscheidungen aus Abschnitt 23 der Produktspezifikation bleiben offen. Für den nächsten Auftrag sind besonders zu klären:

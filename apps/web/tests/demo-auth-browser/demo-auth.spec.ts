@@ -75,7 +75,7 @@ test("verweigert manipulierte und abgelaufene Cookies", async ({ context, page }
   await context.addCookies([
     {
       name: DEMO_SESSION_COOKIE,
-      url: "http://127.0.0.1:14000",
+      url: "http://localhost:14000",
       value: "v1.9999999999.manipuliert",
     },
   ]);
@@ -92,7 +92,7 @@ test("verweigert manipulierte und abgelaufene Cookies", async ({ context, page }
   await context.addCookies([
     {
       name: DEMO_SESSION_COOKIE,
-      url: "http://127.0.0.1:14000",
+      url: "http://localhost:14000",
       value: expiredSession ?? "",
     },
   ]);
@@ -125,4 +125,30 @@ test("hält den Footer auch mit der Sitzungsleiste am unteren Bildschirmrand", a
   expect(footer).not.toBeNull();
   expect(Math.abs(footer!.y + footer!.height - 900)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
+});
+
+test("zeigt die vollständige 24/7-Simulation auch mit Sitzungsleiste ohne Seitenscrollen", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await logIn(page);
+  await page.goto("/demo/services/recyclinghof-24-7");
+  await page.getByLabel(/synthetische Testdaten/).check();
+  await page.getByRole("button", { name: "Zufahrtskarte erstellen" }).click();
+  await page.getByRole("link", { name: "Simulation starten", exact: true }).click();
+  for (const action of [
+    "Ankunft jetzt scannen",
+    "Einfahrt jetzt bestätigen",
+    "Ausfahrt jetzt freigeben",
+    "Ausfahrt jetzt abschließen",
+  ]) {
+    await page.getByRole("button", { name: action, exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Beispielrechnung", exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Demo-Sitzung" })).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("simulation-mit-anmeldung.png"),
+    fullPage: true,
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(768);
 });

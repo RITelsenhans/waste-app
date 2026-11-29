@@ -628,7 +628,7 @@ export function CitizenPilot({
                   {address?.displayLabel ?? "Noch keine Adresse gewählt"}
                 </p>
                 <a className="button-link" href="#adresse">
-                  Adresse wechseln
+                  Abholadresse ändern
                 </a>
               </Card>
             ) : (
@@ -994,8 +994,17 @@ export function CitizenPilot({
               <span>
                 <Icon name="home" />
               </span>
-              Für welchen Abholort?
+              Abholadresse auswählen
             </h2>
+            <p id="address-purpose">
+              Für diese Adresse zeigen wir Ihre Abholtermine und örtlichen Hinweise.
+              {address && (
+                <>
+                  {" "}
+                  Aktuell ausgewählt: <strong>{address.displayLabel}</strong>.
+                </>
+              )}
+            </p>
             <form className="search-form" onSubmit={searchAddresses}>
               <label>
                 Straße, Hausnummer, Ort oder Postleitzahl
@@ -1003,15 +1012,16 @@ export function CitizenPilot({
                   value={addressQuery}
                   onChange={(event) => setAddressQuery(event.target.value)}
                   placeholder={`z. B. Musterstraße 12 oder ${config.serviceArea.city}`}
+                  aria-describedby="address-purpose address-demo-hint"
                   minLength={2}
                   required
                 />
               </label>
               <button type="submit">Suchen</button>
             </form>
-            <p className="search-hint">
-              Aktuelle Testdaten: <strong>{config.serviceArea.city}</strong>. Sie können auch nach „
-              {config.name}“ suchen.
+            <p className="search-hint" id="address-demo-hint">
+              Demo: Hier finden Sie Beispieladressen in {config.serviceArea.city}. Suchen Sie nach
+              Straße oder Ort und wählen Sie anschließend einen Treffer aus.
             </p>
             {addressSearchCompleted && (
               <div className="address-results" ref={addressResultsRef} tabIndex={-1}>
@@ -1328,7 +1338,7 @@ export function CitizenPilot({
           </p>
           <nav aria-label="Fußnavigation">
             {features.notices && <a href={`/${tenantKey}#hinweise`}>Hinweise</a>}
-            <a href={`/${tenantKey}#adresse`}>Adresse</a>
+            <a href={`/${tenantKey}#adresse`}>Abholadresse</a>
             {features.defectCases && (
               <a href={`/${tenantKey}/services/maengel/new`}>Problem melden</a>
             )}

@@ -16,6 +16,14 @@ Der 24/7-Antrag, die digitale Zufahrtskarte und die Simulation erhalten drei get
 
 Ungültige gespeicherte Vorgänge werden nicht gerendert. Bei gesperrtem Sitzungsspeicher hält ein ausschließlich flüchtiger, nach Kommune getrennter Speicher den Ablauf bei interner Seitennavigation bedienbar; nach einem vollständigen Neuladen kann in diesem Fall ein neuer Demo-Zugang nötig sein. Tokens bleiben außerhalb von URLs. Anfragen brechen nach 15 Sekunden mit einer bedienbaren Fehlermeldung ab; explizite Wiederholungen derselben Anfrage behalten ihren Idempotenzschlüssel. Gezielte Safari/WebKit-iPhone-Prüfungen prüfen den vollständigen Ablauf, die Belege und die Fehlerfälle zusätzlich zu Chromium. Sie ersetzen keine Prüfung der installierten TestFlight-App auf einem realen Gerät.
 
+## Ergänzung zur Bedienbarkeit vom 29. November 2026 (D-077)
+
+Die Auswahl der Abholadresse erklärt direkt, dass sie Termine und örtliche Hinweise bestimmt. Die mobile Hauptnavigation erhält 12 CSS-Pixel Mindestabstand nach unten und seitlich sowie zusätzliche Safe-Area-Abstände, soweit die WebView sie meldet. Der Seiteninhalt und der Scrollbereich für Tastaturfokus reservieren entsprechend Platz.
+
+Auf der Zufahrtskarte ersetzt „Buchung abschließen“ den erneuten Antrag. Der Zugang ist bereits nach dem Antrag serverseitig gespeichert. Diese Aktion bestätigt den Abschluss in der Oberfläche und bietet den Rückweg zu den Services; sie erstellt keinen zweiten Zugang und simuliert keine Ein-/Ausfahrt. Die Simulation bleibt freiwillig zugänglich. Bei erneutem Öffnen bleibt die vorhandene Zufahrtskarte verfügbar. Die Abschlussanzeige selbst ist ein lokaler Anzeigezustand und kein zusätzlicher fachlicher Status.
+
+Die Simulationsbilder werden vollständig, aber abhängig von der Bildschirmhöhe kleiner angezeigt. Die ersten beiden Belege stehen auf größeren Bildschirmen nebeneinander; der Rechnungsbetrag und der SAP-Hinweis bleiben sofort sichtbar, Preisdetails sind aufklappbar. Ziel ist die vollständige Standardansicht bei 1366 × 768 ohne Seitenscrollen. Bei kleinen Bildschirmen, vergrößertem Text und aufgeklappten Details bleibt natürliches Scrollen möglich; Inhalte werden nicht abgeschnitten.
+
 ## Fotoerkennung und Datenschutz
 
 Die vom Nutzer gewählte Richtung ist ausdrücklich **lokal im Browser, ohne Versand der Fotos**. Eigene Fotos und die drei festen Demo-Zuordnungen sind getrennt wählbar. Eigene Bilder werden mit `@huggingface/transformers` 4.3.2 und dem quantisierten CLIP-Modell `Xenova/clip-vit-base-patch32` verarbeitet. Die Modellrevision ist auf `6b7c523703ae26e39be4b03774966f8571c7f523` festgelegt. Ein Web Worker mit einthreadigem WASM hält die Oberfläche bedienbar; WebGPU und native Node-Ausführung sind nicht erforderlich.

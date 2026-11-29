@@ -126,12 +126,17 @@ export function RecyclingAccessShowcase({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
+  const [bookingFinished, setBookingFinished] = useState(false);
+  const bookingHeading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   const sceneClipId = useId();
   const simulation = page === "simulation";
   const pendingRequest = useRef<AbortController | null>(null);
   const retry = useRef<{ payload: string; key: string } | null>(null);
   useEffect(() => () => pendingRequest.current?.abort(), []);
+  useEffect(() => {
+    if (bookingFinished) bookingHeading.current?.focus();
+  }, [bookingFinished]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const state = readAccessState(tenantKey);
@@ -265,14 +270,6 @@ export function RecyclingAccessShowcase({
     }
   }
 
-  function startNewSimulation() {
-    setAccess(null);
-    setCredential("");
-    save(null, "");
-    router.push(`/${tenantKey}/services/recyclinghof-24-7`);
-    setMessage("");
-  }
-
   const gateOpen = access != null && access.gateState !== "closed";
   const currentJourneyStep = access?.nextSimulationEvent
     ? journeySteps.findIndex((step) => step.eventType === access.nextSimulationEvent)
@@ -299,7 +296,9 @@ export function RecyclingAccessShowcase({
           <span>
             <Icon name="recycle" />
           </span>
-          {simulation ? "24/7-Recyclinghof · Simulation" : "24/7-Zugang zum Recyclinghof"}
+          <strong className={styles.title}>
+            {simulation ? "24/7-Recyclinghof · Simulation" : "24/7-Zugang zum Recyclinghof"}
+          </strong>
         </h2>
 
         <nav className={styles.steps} aria-label="Schritte des 24/7-Zugangs">
@@ -440,7 +439,14 @@ export function RecyclingAccessShowcase({
       {page === "pass" && access && (
         <div className={styles.pass}>
           <Card as="article" className="access-pass-card">
-            <h3>Ihre digitale Zufahrtskarte</h3>
+            <h3 ref={bookingHeading} tabIndex={-1}>
+              {bookingFinished ? "Demo-Buchung abgeschlossen" : "Ihre digitale Zufahrtskarte"}
+            </h3>
+            <p>
+              {bookingFinished
+                ? "Ihre Zufahrtskarte ist gespeichert. Sie können diese Seite jetzt verlassen."
+                : "Ihre Demo-Buchung ist gespeichert. Sie können abschließen oder den Besuch freiwillig simulieren."}
+            </p>
             <p className="access-request-status" role="status">
               {message}
             </p>
@@ -483,18 +489,26 @@ export function RecyclingAccessShowcase({
                 <p className="access-pass-note">
                   Am realen Tor würde dieses Medium durch eine zugelassene Gerätekomponente geprüft.
                 </p>
-                <Link
-                  prefetch={false}
-                  className="button-link"
-                  href={`/${tenantKey}/services/recyclinghof-24-7/simulation`}
-                >
-                  {access.status === "completed"
-                    ? "Abgeschlossene Simulation ansehen"
-                    : "Simulation starten"}
-                </Link>
-                <button className="secondary-button" onClick={startNewSimulation} type="button">
-                  Neuen Zugang beantragen
-                </button>
+                <div className={styles.passActions}>
+                  {bookingFinished ? (
+                    <Link prefetch={false} className="button-link" href={`/${tenantKey}/services`}>
+                      Zu den Services
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={() => setBookingFinished(true)}>
+                      Buchung abschließen
+                    </button>
+                  )}
+                  <Link
+                    prefetch={false}
+                    className="button-link secondary-button"
+                    href={`/${tenantKey}/services/recyclinghof-24-7/simulation`}
+                  >
+                    {access.status === "completed"
+                      ? "Abgeschlossene Simulation ansehen"
+                      : "Simulation starten"}
+                  </Link>
+                </div>
               </>
             ) : (
               <div className="access-empty-state">
@@ -615,7 +629,7 @@ export function RecyclingAccessShowcase({
               </div>
             </div>
 
-            {access && (
+            <div className={styles.journeyFooter}>
               <details className="access-log">
                 <summary>Simulationsprotokoll ({access.events.length} Ereignisse)</summary>
                 <ol className="access-timeline" aria-label="Protokoll der simulierten Zufahrt">
@@ -637,12 +651,13 @@ export function RecyclingAccessShowcase({
                   ))}
                 </ol>
               </details>
-            )}
-            {access.status === "completed" && (
-              <button type="button" className="secondary-button" onClick={startNewSimulation}>
-                Neue Zufahrt beantragen
-              </button>
-            )}
+              <Link
+                prefetch={false}
+                href={`/${tenantKey}/services/recyclinghof-24-7/zufahrtskarte`}
+              >
+                Zur Zufahrtskarte
+              </Link>
+            </div>
           </Card>
           <RecyclingDocuments access={access} />
         </div>
