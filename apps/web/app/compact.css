@@ -520,14 +520,22 @@
     align-items: center;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: var(--spacing-xs) var(--spacing-md);
+    gap: var(--spacing-xs) var(--spacing-sm);
+  }
+  .app-shell .collection-hero .eyebrow {
+    letter-spacing: 0.05em;
+  }
+  .app-shell .collection-hero .waste-status-badge {
+    padding: 0;
   }
   .app-shell .collection-hero h1 {
+    font-size: 1.5rem;
     margin-block: var(--spacing-md) var(--spacing-sm);
     max-width: none;
     line-height: 1.15;
   }
   .app-shell .collection-address {
+    font-size: var(--typography-size-caption);
     margin-bottom: 0;
   }
   .app-shell .quick-actions {
@@ -535,6 +543,9 @@
   }
   .app-shell .quick-actions h2 {
     margin-block: 0;
+  }
+  .app-shell .quick-actions > .eyebrow {
+    display: none;
   }
   .app-shell .quick-actions nav {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
